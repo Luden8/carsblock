@@ -1,0 +1,10 @@
+{
+  "name": "@carsblock/api",
+  "private": true,
+  "scripts": {
+    "dev": "APP_ENV=development go run ./cmd/api",
+    "build": "go build -o bin/api ./cmd/api",
+    "test": "go test ./...",
+    "lint": "test -z \"$(gofmt -l .)\" && go vet ./..."
+  }
+}

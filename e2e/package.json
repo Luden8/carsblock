@@ -1,0 +1,15 @@
+{
+  "name": "@carsblock/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "bddgen && playwright test",
+    "typecheck": "bddgen && tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^24.19.4",
+    "playwright-bdd": "9.2.1",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,15 @@
+node_modules/
+.next*/
+next-env.d.ts
+storybook-static/
+test-results/
+playwright-report/
+blob-report/
+.features-gen/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+apps/api/bin/
+.DS_Store

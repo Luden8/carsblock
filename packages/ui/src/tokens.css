@@ -1,0 +1,111 @@
+/*
+ * Токены дизайн-системы. Компоненты используют только семантические имена
+ * (bg-surface, text-muted, bg-primary), а не палитру Tailwind напрямую.
+ */
+:root {
+  color-scheme: light;
+  --cb-bg: #f4f6f9;
+  --cb-surface: #ffffff;
+  --cb-surface-2: #eceff4;
+  --cb-border: #dbe0e8;
+  --cb-border-strong: #8b95a7;
+  --cb-text: #121826;
+  --cb-muted: #4f5a6e;
+  --cb-primary: #1f4fd8;
+  --cb-primary-hover: #183fb0;
+  --cb-on-primary: #ffffff;
+  --cb-danger: #b42318;
+  --cb-info-bg: #e3ebfd;
+  --cb-info-fg: #1c3f9e;
+  --cb-violet-bg: #eee7fd;
+  --cb-violet-fg: #5527a8;
+  --cb-warning-bg: #fdefd2;
+  --cb-warning-fg: #7a4a03;
+  --cb-success-bg: #dcf3e4;
+  --cb-success-fg: #14603a;
+  --cb-danger-bg: #fde7e5;
+  --cb-danger-fg: #96201a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --cb-bg: #0d111a;
+    --cb-surface: #151b27;
+    --cb-surface-2: #1e2635;
+    --cb-border: #2a3446;
+    --cb-border-strong: #647089;
+    --cb-text: #e9edf5;
+    --cb-muted: #a5afc2;
+    --cb-primary: #86a8ff;
+    --cb-primary-hover: #a3bdff;
+    --cb-on-primary: #0b1224;
+    --cb-danger: #ff8d83;
+    --cb-info-bg: #1b2a52;
+    --cb-info-fg: #b8ccff;
+    --cb-violet-bg: #2d2150;
+    --cb-violet-fg: #d3c0ff;
+    --cb-warning-bg: #3d2d0c;
+    --cb-warning-fg: #ffd685;
+    --cb-success-bg: #10362a;
+    --cb-success-fg: #98e6bd;
+    --cb-danger-bg: #43191a;
+    --cb-danger-fg: #ffb8b1;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --cb-bg: #0d111a;
+  --cb-surface: #151b27;
+  --cb-surface-2: #1e2635;
+  --cb-border: #2a3446;
+  --cb-border-strong: #647089;
+  --cb-text: #e9edf5;
+  --cb-muted: #a5afc2;
+  --cb-primary: #86a8ff;
+  --cb-primary-hover: #a3bdff;
+  --cb-on-primary: #0b1224;
+  --cb-danger: #ff8d83;
+  --cb-info-bg: #1b2a52;
+  --cb-info-fg: #b8ccff;
+  --cb-violet-bg: #2d2150;
+  --cb-violet-fg: #d3c0ff;
+  --cb-warning-bg: #3d2d0c;
+  --cb-warning-fg: #ffd685;
+  --cb-success-bg: #10362a;
+  --cb-success-fg: #98e6bd;
+  --cb-danger-bg: #43191a;
+  --cb-danger-fg: #ffb8b1;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--cb-bg);
+  --color-surface: var(--cb-surface);
+  --color-surface-2: var(--cb-surface-2);
+  --color-border: var(--cb-border);
+  --color-border-strong: var(--cb-border-strong);
+  --color-text: var(--cb-text);
+  --color-muted: var(--cb-muted);
+  --color-primary: var(--cb-primary);
+  --color-primary-hover: var(--cb-primary-hover);
+  --color-on-primary: var(--cb-on-primary);
+  --color-danger: var(--cb-danger);
+  --color-info-bg: var(--cb-info-bg);
+  --color-info-fg: var(--cb-info-fg);
+  --color-violet-bg: var(--cb-violet-bg);
+  --color-violet-fg: var(--cb-violet-fg);
+  --color-warning-bg: var(--cb-warning-bg);
+  --color-warning-fg: var(--cb-warning-fg);
+  --color-success-bg: var(--cb-success-bg);
+  --color-success-fg: var(--cb-success-fg);
+  --color-danger-bg: var(--cb-danger-bg);
+  --color-danger-fg: var(--cb-danger-fg);
+
+  --font-sans: "Golos Text Variable", system-ui, sans-serif;
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+}

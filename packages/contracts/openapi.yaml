@@ -1,0 +1,148 @@
+openapi: 3.1.0
+info:
+  title: CarsBlock API
+  version: 0.1.0
+  description: >
+    Контракт между web и api. Тенант определяется на стороне API по авторизации.
+    Пока авторизации нет, заголовок X-Tenant-ID принимается только при APP_ENV=development.
+paths:
+  /healthz:
+    get:
+      operationId: health
+      responses:
+        "200": { description: Процесс жив }
+  /api/v1/places:
+    get:
+      operationId: searchPlaces
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 100 } }
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [ru, ky, en], default: ru } }
+      responses:
+        "200":
+          description: До 8 подсказок, лучшие сверху
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Place" } }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/v1/orders:
+    get:
+      operationId: listOrders
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/OrderStatus" } }
+      responses:
+        "200":
+          description: Заявки текущего тенанта, новые сверху
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewOrder" }
+      responses:
+        "201":
+          description: Создана
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/orders/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getOrder
+      responses:
+        "200":
+          description: Заявка
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/orders/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: changeOrderStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: "#/components/schemas/OrderStatus" }
+      responses:
+        "200":
+          description: Статус изменён
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+components:
+  responses:
+    Error:
+      description: Ошибка
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    OrderStatus:
+      type: string
+      enum: [new, assigned, in_transit, delivered, cancelled]
+    Currency:
+      type: string
+      enum: [USD, KGS, KZT, RUB, AED]
+    Place:
+      type: object
+      required: [id, name, countryCode, lat, lon]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        countryCode: { type: string, description: ISO 3166-1 alpha-2 }
+        lat: { type: number }
+        lon: { type: number }
+    Money:
+      type: object
+      required: [amountMinor, currency]
+      properties:
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { $ref: "#/components/schemas/Currency" }
+    NewOrder:
+      type: object
+      required: [clientName, vehicle, origin, destination, price]
+      properties:
+        clientName: { type: string }
+        vehicle: { type: string, description: Марка и модель }
+        vin: { type: string, description: VIN или номер кузова, необязательно }
+        origin: { type: string }
+        destination: { type: string }
+        originPlaceId: { type: string, description: "id из справочника, пусто если город вписан вручную" }
+        destinationPlaceId: { type: string }
+        price: { $ref: "#/components/schemas/Money" }
+    Order:
+      allOf:
+        - $ref: "#/components/schemas/NewOrder"
+        - type: object
+          required: [id, number, status, allowedTransitions, createdAt]
+          properties:
+            id: { type: string, format: uuid }
+            number: { type: integer, format: int64 }
+            status: { $ref: "#/components/schemas/OrderStatus" }
+            allowedTransitions: { type: array, items: { $ref: "#/components/schemas/OrderStatus" } }
+            createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: Клиент переводит ошибку по коду }
+        message: { type: string, description: Для разработчика, на английском }
+        fields:
+          type: object
+          additionalProperties: { type: string, enum: [required, too_long, invalid] }

@@ -1,0 +1,16 @@
+# Локальная база. Порт открыт только на этой машине.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: carsblock
+      POSTGRES_PASSWORD: carsblock-local
+      POSTGRES_DB: carsblock
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "carsblock"]
+      interval: 2s
+      retries: 30
+volumes:
+  pgdata:

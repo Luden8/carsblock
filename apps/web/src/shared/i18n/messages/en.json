@@ -1,0 +1,100 @@
+{
+  "languages": {
+    "label": "Language",
+    "ru": "Русский",
+    "ky": "Кыргызча",
+    "en": "English"
+  },
+  "nav": {
+    "sections": "Sections",
+    "orders": "Orders",
+    "newOrder": "New order"
+  },
+  "orders": {
+    "title": "Orders",
+    "description": "Your company's car shipments",
+    "create": "Create order",
+    "emptyTitle": "No orders yet",
+    "emptyDescription": "Create your first car shipment order.",
+    "nothingTitle": "Nothing found",
+    "nothingDescription": "There are no orders with this status."
+  },
+  "status": {
+    "new": "New",
+    "assigned": "Assigned",
+    "in_transit": "In transit",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled"
+  },
+  "filter": {
+    "label": "Filter by status",
+    "all": "All"
+  },
+  "fields": {
+    "order": "Order",
+    "client": "Client",
+    "vehicle": "Vehicle",
+    "vin": "VIN or chassis number",
+    "origin": "From",
+    "destination": "To",
+    "route": "Route",
+    "status": "Status",
+    "created": "Created",
+    "price": "Price",
+    "currency": "Currency",
+    "optional": "Optional",
+    "notSpecified": "Not specified"
+  },
+  "form": {
+    "submit": "Create order",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "field": {
+      "clientName": "Enter the client",
+      "vehicle": "Enter the make and model",
+      "vin": "5 to 20 characters: Latin letters, digits and hyphen",
+      "origin": "Enter the pickup city",
+      "destination": "Enter the destination city",
+      "amount": "An amount above zero, for example 1250.50",
+      "currency": "Choose a currency"
+    },
+    "tooLong": "No more than 200 characters",
+    "placeInvalid": "Choose the city again",
+    "api": {
+      "validation": "Check the order fields",
+      "not_found": "Order not found",
+      "forbidden_transition": "This status change is not allowed",
+      "conflict": "The order was already changed, reload the page",
+      "unauthorized": "Please sign in",
+      "unavailable": "The service is unavailable. Try again."
+    }
+  },
+  "actions": {
+    "assigned": "Assign",
+    "in_transit": "Dispatch",
+    "delivered": "Mark as delivered",
+    "cancelled": "Cancel order"
+  },
+  "details": {
+    "back": "All orders",
+    "title": "Order {number}",
+    "pageTitle": "Order",
+    "stages": "Shipment stages",
+    "cancelled": "This order was cancelled."
+  },
+  "combobox": {
+    "count": "Suggestions: {count}",
+    "empty": "No matches, your text will be kept"
+  },
+  "system": {
+    "loading": "Loading",
+    "errorTitle": "Could not load the data",
+    "errorDescription": "Check your connection and try again.",
+    "retry": "Try again",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The order may have been removed or the link is wrong.",
+    "toOrders": "To orders"
+  }
+}
