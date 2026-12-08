@@ -59,3 +59,10 @@ Then("виден заголовок {string}", async ({ page, world }, title: st
 Then("виден текст {string}", async ({ page }, text: string) => {
   await expect(page.getByText(text)).toBeVisible();
 });
+
+Then("форма входа не шире {int} пикселей и стоит по центру", async ({ page }, max: number) => {
+  const box = (await page.getByRole("main").boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(box.width).toBeLessThanOrEqual(max);
+  expect(Math.abs(box.x - (viewport.width - box.x - box.width))).toBeLessThanOrEqual(1);
+});

@@ -1,2 +1,5 @@
 @import "tailwindcss" source("../../");
 @import "@carsblock/ui/styles.css";
+
+/* Маршруты лежат рядом с src: без этой строки их классы не попадают в стили. */
+@source "../../../app";
