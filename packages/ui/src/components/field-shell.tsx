@@ -5,7 +5,13 @@ import { cn } from "../lib/cn";
 export const controlStyles =
   "min-h-11 w-full rounded-control border border-border-strong bg-surface px-3 text-base text-text placeholder:text-muted aria-invalid:border-danger sm:text-sm";
 
-export type FieldProps = { label: string; error?: string; hint?: string };
+export type FieldProps = {
+  label: string;
+  error?: string;
+  hint?: string;
+  /** Например, спрятать подпись там, где её заменяет заголовок колонки. */
+  labelClassName?: string;
+};
 
 export function FieldShell({
   id,
@@ -14,11 +20,12 @@ export function FieldShell({
   error,
   hint,
   className,
+  labelClassName,
   children,
 }: FieldProps & { id: string; labelProps?: ComponentProps<"label">; className?: string; children: ReactNode }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <label htmlFor={id} {...labelProps} className="text-sm font-medium">
+      <label htmlFor={id} {...labelProps} className={cn("text-sm font-medium", labelClassName)}>
         {label}
       </label>
       {children}

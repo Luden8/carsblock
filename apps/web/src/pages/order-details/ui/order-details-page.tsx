@@ -4,22 +4,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderProgress, OrderStatusBadge, orderTitle } from "@/entities/order";
 import { assignDriverAction, AssignDriverForm } from "@/features/assign-driver";
-import { getOrder, listDrivers, requireSession } from "@/shared/api";
+import { BudgetCard, saveBudgetAction } from "@/features/edit-budget";
+import { can, getBudget, getOrder, listDrivers, requireSession } from "@/shared/api";
 import { changeStatusAction, StatusActions } from "@/features/change-order-status";
 import { mapTileUrl, routes } from "@/shared/config";
 import { formatDate, formatMoney } from "@/shared/lib";
 import { RouteMap, toRoutes } from "@/widgets/route-map";
 
 export async function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireSession();
+  const me = await requireSession();
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) notFound();
 
-  const [t, locale, drivers] = await Promise.all([
+  const [t, locale, drivers, budget] = await Promise.all([
     getTranslations(),
     getLocale(),
     order.canAssignDriver ? listDrivers() : [],
+    can(me, "budget:manage") ? getBudget(order.id) : null,
   ]);
   const facts = [
     ["client", order.clientName],
@@ -60,6 +62,7 @@ export async function OrderDetailsPage({ params }: { params: Promise<{ id: strin
           ))}
         </dl>
       </Card>
+      {budget ? <BudgetCard budget={budget} action={saveBudgetAction.bind(null, order.id)} /> : null}
       {route.length > 0 ? <RouteMap routes={route} tileUrl={mapTileUrl()} label={t("fields.route")} /> : null}
     </>
   );

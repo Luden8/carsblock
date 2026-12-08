@@ -12,6 +12,7 @@ import (
 	"github.com/carsblock/api/internal/domain/access"
 	"github.com/carsblock/api/internal/domain/order"
 	"github.com/carsblock/api/internal/usecase/accounts"
+	"github.com/carsblock/api/internal/usecase/budgets"
 	"github.com/carsblock/api/internal/usecase/orders"
 	"github.com/carsblock/api/internal/usecase/places"
 )
@@ -22,6 +23,7 @@ type Services struct {
 	Orders   *orders.Service
 	Accounts *accounts.Service
 	Places   *places.Service
+	Budgets  *budgets.Service
 }
 
 type handler struct {
@@ -64,6 +66,11 @@ func NewRouter(services Services, log *slog.Logger) http.Handler {
 		"POST /api/v1/members/{id}/invite": h.reissueInvite,
 		"GET /api/v1/roles":                h.roles,
 		"POST /api/v1/roles/{role}":        h.setRole,
+		"GET /api/v1/orders/{id}/budget":   h.budget,
+		"POST /api/v1/orders/{id}/budget":  h.saveBudget,
+		"GET /api/v1/tariffs":              h.tariffs,
+		"POST /api/v1/tariffs":             h.saveTariff,
+		"POST /api/v1/rates":               h.saveRates,
 		"GET /api/v1/dashboard":            h.dashboard,
 		"POST /api/v1/dashboard":           h.setDashboard,
 	} {

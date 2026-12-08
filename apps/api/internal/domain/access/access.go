@@ -39,12 +39,15 @@ const (
 	AssignDrivers  Permission = "orders:assign"
 	ChangeStatuses Permission = "orders:status"
 	CancelOrders   Permission = "orders:cancel"
+	ManageBudgets  Permission = "budget:manage"
 	ManageMembers  Permission = "members:manage"
 )
 
 // Configurable lists what an owner may switch on or off for other roles, in display
 // order. Managing people and permissions is not here: it would let a role promote itself.
-var Configurable = []Permission{SeeAllOrders, CreateOrders, SeePrices, AssignDrivers, ChangeStatuses, CancelOrders}
+var Configurable = []Permission{
+	SeeAllOrders, CreateOrders, SeePrices, AssignDrivers, ChangeStatuses, CancelOrders, ManageBudgets,
+}
 
 // requires keeps a setting meaningful: you cannot act on orders you cannot see,
 // and a new order cannot be written without its price.
@@ -53,6 +56,8 @@ var requires = map[Permission][]Permission{
 	AssignDrivers:  {SeeAllOrders},
 	ChangeStatuses: {SeeAllOrders},
 	CancelOrders:   {SeeAllOrders},
+	// A budget shows the price and the profit.
+	ManageBudgets: {SeeAllOrders, SeePrices},
 }
 
 // defaults apply until the company changes them. Anything not listed is denied.

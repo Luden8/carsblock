@@ -6,15 +6,17 @@ import (
 	"context"
 
 	"github.com/carsblock/api/internal/domain/access"
+	"github.com/carsblock/api/internal/domain/budget"
 	"github.com/carsblock/api/internal/domain/order"
 	"github.com/carsblock/api/internal/usecase/accounts"
+	"github.com/carsblock/api/internal/usecase/budgets"
 	"github.com/carsblock/api/internal/usecase/orders"
 )
 
 // Password of every demo account.
 const Password = "demo-password"
 
-func Run(ctx context.Context, people *accounts.Service, transport *orders.Service) error {
+func Run(ctx context.Context, people *accounts.Service, transport *orders.Service, forecasts *budgets.Service) error {
 	join := func(invite string) (access.Actor, error) {
 		token, err := people.AcceptInvite(ctx, invite, Password)
 		if err != nil {
@@ -55,6 +57,12 @@ func Run(ctx context.Context, people *accounts.Service, transport *orders.Servic
 	erlan, err := member("Эрлан", "+996555000002", access.Driver)
 	if err != nil {
 		return err
+	}
+
+	for _, tariff := range tariffs() {
+		if err := forecasts.SaveTariff(ctx, owner, tariff); err != nil {
+			return err
+		}
 	}
 
 	// GeoNames ids, so that demo orders show up on the map.
@@ -118,4 +126,40 @@ func Run(ctx context.Context, people *accounts.Service, transport *orders.Servic
 		}
 	}
 	return nil
+}
+
+// tariffs are invented numbers for the demo, not market prices.
+func tariffs() []budget.Tariff {
+	line := func(kind budget.Kind, title string, amount int64, currency string) budget.Line {
+		return budget.Line{Kind: kind, Title: title, Amount: budget.Money{AmountMinor: amount * 100, Currency: currency}}
+	}
+	freight := func(amount int64, currency string) budget.Line {
+		return line(budget.Freight, "Перевозка автовозом", amount, currency)
+	}
+	byClient := func(l budget.Line) budget.Line { l.ByClient = true; return l }
+	return []budget.Tariff{
+		{From: "AE", To: "KG", Lines: []budget.Line{
+			freight(900, "USD"),
+			line(budget.Transit, "Паром в Иран и транзит", 250, "USD"),
+			line(budget.Border, "Пограничные переходы", 120, "USD"),
+			byClient(line(budget.Customs, "Брокер и СВХ", 25000, "KGS")),
+		}},
+		{From: "AE", To: "KZ", Lines: []budget.Line{
+			freight(2900, "USD"), line(budget.Transit, "Транзит", 600, "USD"), line(budget.Border, "Пограничные переходы", 250, "USD"),
+		}},
+		{From: "AE", To: "UZ", Lines: []budget.Line{
+			freight(3300, "USD"), line(budget.Transit, "Транзит", 700, "USD"), line(budget.Border, "Пограничные переходы", 300, "USD"),
+		}},
+		{From: "AE", To: "SA", Lines: []budget.Line{freight(2300, "AED"), line(budget.Border, "Пограничный сбор", 400, "AED")}},
+		{From: "GE", To: "KZ", Lines: []budget.Line{
+			freight(1200, "USD"), line(budget.Transit, "Паром через Каспий", 450, "USD"), line(budget.Border, "Пограничные переходы", 150, "USD"),
+		}},
+		{From: "KR", To: "KG", Lines: []budget.Line{
+			freight(1400, "USD"), line(budget.Transit, "Море и транзит через Китай", 500, "USD"), line(budget.Border, "Пограничные переходы", 150, "USD"),
+		}},
+		{From: "KZ", To: "KG", Lines: []budget.Line{freight(30000, "KGS"), line(budget.Border, "Пункт пропуска", 3000, "KGS")}},
+		{From: "KG", To: "KG", Lines: []budget.Line{freight(18000, "KGS")}},
+		{From: "RU", To: "KG", Lines: []budget.Line{freight(25000, "RUB"), line(budget.Border, "Пограничные переходы", 3000, "RUB")}},
+		{From: "RU", To: "KZ", Lines: []budget.Line{freight(30000, "RUB"), line(budget.Border, "Пограничный переход", 2000, "RUB")}},
+	}
 }

@@ -343,6 +343,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{id}/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get: operations["getBudget"];
+        put?: never;
+        post: operations["saveBudget"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tariffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Тарифы по направлениям и курсы (только владелец) */
+        get: operations["getTariffs"];
+        put?: never;
+        /** Заменить тариф направления. Пустой список статей удаляет его */
+        post: operations["saveTariff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saveRates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -436,7 +488,7 @@ export interface components {
         /** @enum {string} */
         Role: "owner" | "logist" | "driver";
         /** @enum {string} */
-        Permission: "orders:read-all" | "orders:create" | "prices:read" | "orders:assign" | "orders:status" | "orders:cancel" | "members:manage";
+        Permission: "orders:read-all" | "orders:create" | "prices:read" | "orders:assign" | "orders:status" | "orders:cancel" | "budget:manage" | "members:manage";
         Point: {
             lat: number;
             lon: number;
@@ -467,6 +519,88 @@ export interface components {
             active: boolean;
             /** @description Приглашён */
             pending: boolean;
+        };
+        /** @enum {string} */
+        BudgetCurrency: "KGS" | "USD" | "EUR" | "KZT" | "RUB" | "AED";
+        BudgetMoney: {
+            /** Format: int64 */
+            amountMinor: number;
+            currency: components["schemas"]["BudgetCurrency"];
+        };
+        /** @enum {string} */
+        BudgetKind: "freight" | "border" | "transit" | "customs" | "other";
+        BudgetLine: {
+            kind: components["schemas"]["BudgetKind"];
+            title: string;
+            amount: components["schemas"]["BudgetMoney"];
+            /** @description Платит клиент сверху */
+            byClient: boolean;
+        };
+        BudgetVehicle: {
+            value?: components["schemas"]["BudgetMoney"];
+            engineCc?: number;
+            year?: number;
+            month?: number;
+            electric?: boolean;
+        };
+        BudgetPlan: {
+            vehicle: components["schemas"]["BudgetVehicle"];
+            lines: components["schemas"]["BudgetLine"][];
+            /** @description Пошлина */
+            dutyOverride?: components["schemas"]["BudgetMoney"];
+            dutyByUs: boolean;
+        };
+        /** @enum {string} */
+        BudgetWarning: "unknown_route" | "outside_union" | "need_vehicle" | "electric_manual" | "fees_not_included";
+        /** @description Всё в валюте цены заявки */
+        Forecast: {
+            price: components["schemas"]["BudgetMoney"];
+            costs: components["schemas"]["BudgetMoney"];
+            clientExtra: components["schemas"]["BudgetMoney"];
+            /** @description Может быть отрицательной */
+            margin: components["schemas"]["BudgetMoney"];
+            duty: {
+                /** @enum {string} */
+                status: "calculated" | "manual" | "not_needed" | "unavailable";
+                amount?: components["schemas"]["BudgetMoney"];
+                rule?: {
+                    /** @enum {string} */
+                    age: "up_to_3" | "3_to_5" | "over_5";
+                    percent?: number;
+                    centsPerCc: number;
+                };
+            };
+            warnings: components["schemas"]["BudgetWarning"][];
+        };
+        Budget: components["schemas"]["BudgetPlan"] & {
+            saved: boolean;
+            route: {
+                /** @description ISO 3166-1 alpha-2 */
+                from?: string;
+                to?: string;
+            };
+            forecast: components["schemas"]["Forecast"];
+        };
+        Tariff: {
+            /** @description ISO 3166-1 alpha-2 */
+            from: string;
+            to: string;
+            lines: components["schemas"]["BudgetLine"][];
+        };
+        /** @description Сколько сомов стоит одна единица валюты */
+        Rates: {
+            KGS: number;
+            USD: number;
+            EUR: number;
+            KZT: number;
+            RUB: number;
+            AED: number;
+        };
+        TariffSettings: {
+            items: components["schemas"]["Tariff"][];
+            rates: components["schemas"]["Rates"];
+            /** @description Компания свои курсы ещё не вносила */
+            defaultRates: boolean;
         };
         OrderFields: {
             clientName: string;
@@ -935,6 +1069,130 @@ export interface operations {
             };
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
+        };
+    };
+    getBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Прогноз расходов. Пока бюджет не сохраняли, статьи берутся из тарифа направления */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Budget"];
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    saveBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPlan"];
+            };
+        };
+        responses: {
+            /** @description Сохранено, ответ с новым прогнозом */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Budget"];
+                };
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    getTariffs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Настройки */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffSettings"];
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    saveTariff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Tariff"];
+            };
+        };
+        responses: {
+            /** @description Сохранено */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    saveRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rates: components["schemas"]["Rates"];
+                };
+            };
+        };
+        responses: {
+            /** @description Сохранено */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
 }

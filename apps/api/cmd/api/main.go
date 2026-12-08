@@ -18,6 +18,7 @@ import (
 	"github.com/carsblock/api/internal/config"
 	"github.com/carsblock/api/internal/devseed"
 	"github.com/carsblock/api/internal/usecase/accounts"
+	"github.com/carsblock/api/internal/usecase/budgets"
 	"github.com/carsblock/api/internal/usecase/orders"
 	"github.com/carsblock/api/internal/usecase/places"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -41,6 +42,7 @@ func run(log *slog.Logger) error {
 
 	var orderStore orders.Repository = memory.NewOrders()
 	var accountStore accounts.Store = memory.NewAccounts()
+	var budgetStore budgets.Repository = memory.NewBudgets()
 	if cfg.DatabaseURL != "" {
 		pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -51,27 +53,29 @@ func run(log *slog.Logger) error {
 			return err
 		}
 		orderStore, accountStore = postgres.NewOrders(pool), postgres.NewAccounts(pool)
+		budgetStore = postgres.NewBudgets(pool)
 	}
 
 	people := accounts.NewService(accountStore, password.NewArgon2id(), time.Now)
 	transport := orders.NewService(orderStore, people)
+	index, err := geonames.Load()
+	if err != nil {
+		return err
+	}
+	cities := places.NewService(index)
+	forecasts := budgets.NewService(budgetStore, transport, cities, time.Now)
 	// config.Load guarantees that no database implies development or an explicit demo.
 	if cfg.DatabaseURL == "" {
 		log.Warn("no DATABASE_URL: data is in memory and demo accounts with a known password are created")
-		if err := devseed.Run(ctx, people, transport); err != nil {
+		if err := devseed.Run(ctx, people, transport, forecasts); err != nil {
 			return err
 		}
-	}
-
-	cities, err := geonames.Load()
-	if err != nil {
-		return err
 	}
 
 	server := &http.Server{
 		Addr: cfg.Addr,
 		Handler: httpapi.NewRouter(httpapi.Services{
-			Orders: transport, Accounts: people, Places: places.NewService(cities),
+			Orders: transport, Accounts: people, Places: cities, Budgets: forecasts,
 		}, log),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

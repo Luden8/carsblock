@@ -287,6 +287,70 @@ paths:
               schema: { $ref: "#/components/schemas/RoleSettings" }
         "403": { description: Недостаточно прав или роль владельца }
         "422": { description: Неизвестное или ненастраиваемое право }
+  /api/v1/orders/{id}/budget:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBudget
+      responses:
+        "200":
+          description: Прогноз расходов. Пока бюджет не сохраняли, статьи берутся из тарифа направления
+          content: { application/json: { schema: { $ref: "#/components/schemas/Budget" } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: saveBudget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BudgetPlan" }
+      responses:
+        "200":
+          description: Сохранено, ответ с новым прогнозом
+          content: { application/json: { schema: { $ref: "#/components/schemas/Budget" } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/tariffs:
+    get:
+      operationId: getTariffs
+      summary: Тарифы по направлениям и курсы (только владелец)
+      responses:
+        "200":
+          description: Настройки
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TariffSettings" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: saveTariff
+      summary: Заменить тариф направления. Пустой список статей удаляет его
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Tariff" }
+      responses:
+        "204": { description: Сохранено }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/rates:
+    post:
+      operationId: saveRates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rates]
+              properties:
+                rates: { $ref: "#/components/schemas/Rates" }
+      responses:
+        "204": { description: Сохранено }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /api/v1/dashboard:
     get:
       summary: Своя раскладка дашборда
@@ -359,7 +423,7 @@ components:
       enum: [owner, logist, driver]
     Permission:
       type: string
-      enum: [orders:read-all, orders:create, prices:read, orders:assign, orders:status, orders:cancel, members:manage]
+      enum: [orders:read-all, orders:create, prices:read, orders:assign, orders:status, orders:cancel, budget:manage, members:manage]
     Point:
       type: object
       required: [lat, lon]
@@ -400,6 +464,106 @@ components:
         role: { $ref: "#/components/schemas/Role" }
         active: { type: boolean }
         pending: { type: boolean, description: Приглашён, пароль ещё не задан }
+    BudgetCurrency:
+      type: string
+      enum: [KGS, USD, EUR, KZT, RUB, AED]
+    BudgetMoney:
+      type: object
+      required: [amountMinor, currency]
+      properties:
+        amountMinor: { type: integer, format: int64 }
+        currency: { $ref: "#/components/schemas/BudgetCurrency" }
+    BudgetKind:
+      type: string
+      enum: [freight, border, transit, customs, other]
+    BudgetLine:
+      type: object
+      required: [kind, title, amount, byClient]
+      properties:
+        kind: { $ref: "#/components/schemas/BudgetKind" }
+        title: { type: string, maxLength: 120 }
+        amount: { $ref: "#/components/schemas/BudgetMoney" }
+        byClient: { type: boolean, description: Платит клиент сверху, прибыль не уменьшает }
+    BudgetVehicle:
+      type: object
+      properties:
+        value: { $ref: "#/components/schemas/BudgetMoney" }
+        engineCc: { type: integer }
+        year: { type: integer }
+        month: { type: integer, minimum: 1, maximum: 12 }
+        electric: { type: boolean }
+    BudgetPlan:
+      type: object
+      required: [vehicle, lines, dutyByUs]
+      properties:
+        vehicle: { $ref: "#/components/schemas/BudgetVehicle" }
+        lines: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/BudgetLine" } }
+        dutyOverride: { $ref: "#/components/schemas/BudgetMoney", description: Пошлина, вписанная вручную }
+        dutyByUs: { type: boolean }
+    BudgetWarning:
+      type: string
+      enum: [unknown_route, outside_union, need_vehicle, electric_manual, fees_not_included]
+    Forecast:
+      type: object
+      required: [price, costs, clientExtra, margin, duty, warnings]
+      description: Всё в валюте цены заявки
+      properties:
+        price: { $ref: "#/components/schemas/BudgetMoney" }
+        costs: { $ref: "#/components/schemas/BudgetMoney" }
+        clientExtra: { $ref: "#/components/schemas/BudgetMoney" }
+        margin: { $ref: "#/components/schemas/BudgetMoney", description: Может быть отрицательной }
+        duty:
+          type: object
+          required: [status]
+          properties:
+            status: { type: string, enum: [calculated, manual, not_needed, unavailable] }
+            amount: { $ref: "#/components/schemas/BudgetMoney" }
+            rule:
+              type: object
+              required: [age, centsPerCc]
+              properties:
+                age: { type: string, enum: [up_to_3, 3_to_5, over_5] }
+                percent: { type: integer }
+                centsPerCc: { type: integer }
+        warnings: { type: array, items: { $ref: "#/components/schemas/BudgetWarning" } }
+    Budget:
+      allOf:
+        - $ref: "#/components/schemas/BudgetPlan"
+        - type: object
+          required: [saved, route, forecast]
+          properties:
+            saved: { type: boolean }
+            route:
+              type: object
+              properties:
+                from: { type: string, description: ISO 3166-1 alpha-2 }
+                to: { type: string }
+            forecast: { $ref: "#/components/schemas/Forecast" }
+    Tariff:
+      type: object
+      required: [from, to, lines]
+      properties:
+        from: { type: string, description: ISO 3166-1 alpha-2 }
+        to: { type: string }
+        lines: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/BudgetLine" } }
+    Rates:
+      type: object
+      description: Сколько сомов стоит одна единица валюты
+      required: [KGS, USD, EUR, KZT, RUB, AED]
+      properties:
+        KGS: { type: number }
+        USD: { type: number }
+        EUR: { type: number }
+        KZT: { type: number }
+        RUB: { type: number }
+        AED: { type: number }
+    TariffSettings:
+      type: object
+      required: [items, rates, defaultRates]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Tariff" } }
+        rates: { $ref: "#/components/schemas/Rates" }
+        defaultRates: { type: boolean, description: Компания свои курсы ещё не вносила }
     OrderFields:
       type: object
       required: [clientName, vehicle, origin, destination]

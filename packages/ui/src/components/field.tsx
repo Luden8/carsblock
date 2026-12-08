@@ -11,10 +11,10 @@ export type TextFieldProps = FieldProps &
     trailing?: ReactNode;
   };
 
-export function TextField({ label, error, hint, className, icon, trailing, ...props }: TextFieldProps) {
+export function TextField({ label, error, hint, className, labelClassName, icon, trailing, ...props }: TextFieldProps) {
   const id = useId();
   return (
-    <FieldShell id={id} label={label} error={error} hint={hint} className={className}>
+    <FieldShell id={id} label={label} error={error} hint={hint} className={className} labelClassName={labelClassName}>
       <div className="relative">
         {icon ? (
           <span
@@ -35,10 +35,17 @@ export function TextField({ label, error, hint, className, icon, trailing, ...pr
   );
 }
 
-export function SelectField({ label, error, hint, className, ...props }: FieldProps & ComponentProps<"select">) {
+export function SelectField({
+  label,
+  error,
+  hint,
+  className,
+  labelClassName,
+  ...props
+}: FieldProps & ComponentProps<"select">) {
   const id = useId();
   return (
-    <FieldShell id={id} label={label} error={error} hint={hint} className={className}>
+    <FieldShell id={id} label={label} error={error} hint={hint} className={className} labelClassName={labelClassName}>
       <div className="relative">
         {/* Системная стрелка прижата к краю, поэтому рисуем свою с нормальным отступом. */}
         <select {...props} {...a11yProps(id, error, hint)} className={cn(controlStyles, "appearance-none truncate pe-11")} />
