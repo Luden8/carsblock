@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Button } from "@carsblock/ui";
+import { Button, LogOut } from "@carsblock/ui";
 import { AppShell } from "./app-shell";
 
 const owner = {
@@ -18,8 +18,8 @@ const meta = {
     children: <p>Содержимое страницы</p>,
     languageSwitcher: <span className="text-sm">RU · KG · EN</span>,
     logout: (
-      <Button variant="ghost">
-        Выйти
+      <Button variant="ghost" aria-label="Выйти" className="w-11 px-0">
+        <LogOut aria-hidden className="size-5" />
       </Button>
     ),
   },

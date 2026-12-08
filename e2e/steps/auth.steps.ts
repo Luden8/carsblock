@@ -60,9 +60,17 @@ Then("виден текст {string}", async ({ page }, text: string) => {
   await expect(page.getByText(text)).toBeVisible();
 });
 
-Then("форма входа не шире {int} пикселей и стоит по центру", async ({ page }, max: number) => {
-  const box = (await page.getByRole("main").boundingBox())!;
-  const viewport = page.viewportSize()!;
+Then("поля входа не шире {int} пикселей", async ({ page }, max: number) => {
+  const box = (await page.getByLabel("Телефон или email").boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(max);
-  expect(Math.abs(box.x - (viewport.width - box.x - box.width))).toBeLessThanOrEqual(1);
+});
+
+When("набран пароль {string}", async ({ page }, password: string) => {
+  await page.getByLabel("Пароль", { exact: true }).fill(password);
+});
+
+Then("пароль {string} виден", async ({ page }, password: string) => {
+  const field = page.getByLabel("Пароль", { exact: true });
+  await expect(field).toHaveValue(password);
+  await expect(field).toHaveAttribute("type", "text");
 });

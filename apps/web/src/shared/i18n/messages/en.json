@@ -124,8 +124,16 @@
     "newPassword": "New password",
     "passwordRule": "8 to 128 characters",
     "saveAndSignIn": "Save and sign in",
-    "demoTitle": "Demo access",
-    "demoHint": "Sign in as any role. The data is made up and resets from time to time."
+    "demoTitle": "Choose a profile",
+    "demoHint": "Made-up data, no password needed.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "demoOr": "or with a login",
+    "demoRole": {
+      "owner": "All orders, prices and the team",
+      "logist": "Orders, prices, trip assignment",
+      "driver": "Own deliveries only"
+    }
   },
   "roles": {
     "owner": "Owner",
@@ -154,5 +162,21 @@
     "submit": "Assign",
     "change": "Change driver",
     "noDrivers": "No drivers yet. The owner can invite them in Team."
+  },
+  "brand": {
+    "headline": "Vehicle transport under control",
+    "summary": "A CRM for vehicle logistics companies",
+    "orders": {
+      "title": "Orders and statuses",
+      "text": "The whole way from a new order to delivery"
+    },
+    "roles": {
+      "title": "Access for each role",
+      "text": "Drivers see only their own deliveries, without prices"
+    },
+    "languages": {
+      "title": "Three languages",
+      "text": "Russian, Kyrgyz, English"
+    }
   }
 }

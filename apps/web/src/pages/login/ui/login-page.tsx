@@ -1,4 +1,4 @@
-import { Card, PageHeader } from "@carsblock/ui";
+import { PageHeader } from "@carsblock/ui";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { loginAction, LoginForm } from "@/features/login";
@@ -10,9 +10,9 @@ export async function LoginPage() {
   if (await getSession()) redirect(routes.orders);
   const t = await getTranslations("auth");
   return (
-    <Card className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader title={t("title")} description={t("subtitle")} />
       <LoginForm action={loginAction} demoAccounts={process.env.DEMO === "true" ? [...demoAccounts] : undefined} />
-    </Card>
+    </div>
   );
 }

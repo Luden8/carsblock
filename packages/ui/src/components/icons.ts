@@ -1,0 +1,21 @@
+// Единый набор значков. Добавляйте сюда только то, что реально используется.
+export {
+  ArrowLeft,
+  AtSign,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Languages,
+  LayoutList,
+  Lock,
+  LogIn,
+  LogOut,
+  Plus,
+  ShieldCheck,
+  Truck,
+  UserPlus,
+  Users,
+} from "lucide-react";

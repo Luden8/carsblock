@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { AtSign, Lock } from "./icons";
 import { SelectField, TextField } from "./field";
+import { PasswordField } from "./password-field";
 
 const meta = { title: "UI/Field", component: TextField, args: { label: "Клиент" } } satisfies Meta<typeof TextField>;
 export default meta;
@@ -15,4 +17,8 @@ export const Select: Story = {
       <option>KGS</option>
     </SelectField>
   ),
+};
+export const WithIcon: Story = { args: { label: "Телефон или email", icon: <AtSign /> } };
+export const Password: Story = {
+  render: () => <PasswordField label="Пароль" icon={<Lock />} showLabel="Показать пароль" hideLabel="Скрыть пароль" />,
 };

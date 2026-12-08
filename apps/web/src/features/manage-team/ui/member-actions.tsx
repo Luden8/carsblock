@@ -18,7 +18,7 @@ export function MemberActions({ member, action }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form action={formAction} className="flex flex-col gap-3 border-t border-border pt-4">
       {state.errorCode ? <Alert>{t(`errors.api.${state.errorCode}`)}</Alert> : null}
       <div className="flex flex-wrap items-end gap-2">
         <SelectField
