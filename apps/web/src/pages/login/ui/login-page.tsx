@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { loginAction, LoginForm } from "@/features/login";
 import { getSession } from "@/shared/api";
 import { routes } from "@/shared/config";
+import { demoAccounts } from "../model/demo-accounts";
 
 export async function LoginPage() {
   if (await getSession()) redirect(routes.orders);
@@ -11,7 +12,7 @@ export async function LoginPage() {
   return (
     <Card className="flex flex-col gap-5">
       <PageHeader title={t("title")} description={t("subtitle")} />
-      <LoginForm action={loginAction} />
+      <LoginForm action={loginAction} demoAccounts={process.env.DEMO === "true" ? [...demoAccounts] : undefined} />
     </Card>
   );
 }

@@ -1,5 +1,5 @@
-// Package devseed fills an in-memory development API with demo accounts and orders.
-// cmd/api calls it only when APP_ENV=development and there is no database.
+// Package devseed fills an in-memory API with demo accounts and orders.
+// cmd/api calls it only without a database: in development or with DEMO=true.
 package devseed
 
 import (
@@ -57,6 +57,9 @@ func Run(ctx context.Context, people *accounts.Service, transport *orders.Servic
 		return err
 	}
 
+	var nobody access.Actor
+	delivered := []order.Status{order.StatusInTransit, order.StatusDelivered}
+	onTheWay := []order.Status{order.StatusInTransit}
 	rows := []struct {
 		client, vehicle, vin, from, to string
 		amount                         int64
@@ -64,11 +67,19 @@ func Run(ctx context.Context, people *accounts.Service, transport *orders.Servic
 		driver                         access.Actor
 		steps                          []order.Status
 	}{
-		{"ИП Садыкова", "Honda Fit 2019", "GP5-3012345", "Новосибирск", "Бишкек", 48000, "RUB", nurlan, []order.Status{order.StatusInTransit, order.StatusDelivered}},
-		{"Gulf Motors LLC", "Nissan Patrol 2023", "", "Джебель-Али", "Эр-Рияд", 4200, "AED", erlan, []order.Status{order.StatusInTransit}},
-		{"TOO «Караван Авто»", "Hyundai Sonata 2021", "KMHL14JA5MA000001", "Поти", "Алматы", 2100, "USD", nurlan, []order.Status{order.StatusInTransit}},
-		{"ИП Асанов", "Lexus GX 470", "UZJ120-0012345", "Алматы", "Ош", 65000, "KGS", nurlan, []order.Status{}},
-		{"ОсОО «Автоимпорт»", "Toyota Camry 2022", "", "Дубай", "Бишкек", 1850, "USD", access.Actor{}, nil},
+		// Oldest first: lists show the newest on top.
+		{"Gulf Motors LLC", "Toyota Land Cruiser 300", "", "Дубай", "Алматы", 5200, "USD", erlan, delivered},
+		{"ИП Садыкова", "Toyota Prius 2020", "ZVW50-6123456", "Владивосток", "Бишкек", 120000, "RUB", nurlan, delivered},
+		{"ОсОО «Автоимпорт»", "Kia K5 2023", "", "Бусан", "Бишкек", 2600, "USD", nobody, []order.Status{order.StatusCancelled}},
+		{"ИП Садыкова", "Honda Fit 2019", "GP5-3012345", "Новосибирск", "Бишкек", 48000, "RUB", nurlan, delivered},
+		{"Gulf Motors LLC", "Nissan Patrol 2023", "", "Джебель-Али", "Эр-Рияд", 4200, "AED", erlan, onTheWay},
+		{"ТОО «Караван Авто»", "Chevrolet Tahoe 2021", "", "Тбилиси", "Астана", 2900, "USD", erlan, onTheWay},
+		{"ТОО «Караван Авто»", "Hyundai Sonata 2021", "KMHL14JA5MA000001", "Поти", "Алматы", 2100, "USD", nurlan, onTheWay},
+		{"ИП Асанов", "Mazda CX-5 2022", "", "Бишкек", "Ош", 35000, "KGS", erlan, nil},
+		{"ИП Асанов", "Lexus GX 470", "UZJ120-0012345", "Алматы", "Ош", 65000, "KGS", nurlan, nil},
+		{"ИП Садыкова", "Subaru Forester 2018", "SK9-012345", "Новосибирск", "Алматы", 52000, "RUB", nobody, nil},
+		{"Gulf Motors LLC", "Mercedes-Benz G 63", "", "Дубай", "Ташкент", 6100, "USD", nobody, nil},
+		{"ОсОО «Автоимпорт»", "Toyota Camry 2022", "", "Дубай", "Бишкек", 1850, "USD", nobody, nil},
 	}
 	for _, r := range rows {
 		o, err := transport.Create(ctx, owner, order.Draft{
@@ -78,11 +89,10 @@ func Run(ctx context.Context, people *accounts.Service, transport *orders.Servic
 		if err != nil {
 			return err
 		}
-		if r.driver.UserID == "" {
-			continue
-		}
-		if _, err := transport.AssignDriver(ctx, owner, o.ID, r.driver.UserID); err != nil {
-			return err
+		if r.driver.UserID != "" {
+			if _, err := transport.AssignDriver(ctx, owner, o.ID, r.driver.UserID); err != nil {
+				return err
+			}
 		}
 		for _, status := range r.steps {
 			if _, err := transport.ChangeStatus(ctx, owner, o.ID, status); err != nil {

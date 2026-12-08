@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 const nextConfig: NextConfig = {
   // e2e собирается в свою папку и не трогает запущенный dev-сервер.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  // Для контейнера: сборка с минимальным набором файлов.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
+  outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   transpilePackages: ["@carsblock/ui", "@carsblock/contracts"],
   turbopack: { root: fileURLToPath(new URL("../..", import.meta.url)) },
   poweredByHeader: false,

@@ -8,6 +8,7 @@ import (
 	"github.com/carsblock/api/internal/adapter/memory"
 	"github.com/carsblock/api/internal/adapter/password"
 	"github.com/carsblock/api/internal/devseed"
+	"github.com/carsblock/api/internal/domain/order"
 	"github.com/carsblock/api/internal/usecase/accounts"
 	"github.com/carsblock/api/internal/usecase/orders"
 )
@@ -20,7 +21,7 @@ func TestDemoAccountsWork(t *testing.T) {
 	if err := devseed.Run(ctx, people, transport); err != nil {
 		t.Fatal(err)
 	}
-	for login, visible := range map[string]int{"owner@demo.test": 5, "logist@demo.test": 5, "+996555000001": 3, "+996555000002": 1, "other@demo.test": 0} {
+	for login, visible := range map[string]int{"owner@demo.test": 12, "logist@demo.test": 12, "+996555000001": 4, "+996555000002": 4, "other@demo.test": 0} {
 		token, err := people.Login(ctx, login, devseed.Password)
 		if err != nil {
 			t.Fatalf("%s: %v", login, err)
@@ -29,6 +30,19 @@ func TestDemoAccountsWork(t *testing.T) {
 		list, err := transport.List(ctx, me.Actor, "")
 		if err != nil || len(list) != visible {
 			t.Errorf("%s sees %d, want %d (%v)", login, len(list), visible, err)
+		}
+		if login != "owner@demo.test" {
+			continue
+		}
+		// В демо должен быть виден каждый этап перевозки.
+		seen := map[order.Status]int{}
+		for _, o := range list {
+			seen[o.Status]++
+		}
+		for _, status := range []order.Status{order.StatusNew, order.StatusAssigned, order.StatusInTransit, order.StatusDelivered, order.StatusCancelled} {
+			if seen[status] == 0 {
+				t.Errorf("no demo order in status %s", status)
+			}
 		}
 	}
 }

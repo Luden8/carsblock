@@ -55,9 +55,9 @@ func run(log *slog.Logger) error {
 
 	people := accounts.NewService(accountStore, password.NewArgon2id(), time.Now)
 	transport := orders.NewService(orderStore, people)
-	// config.Load guarantees that no database implies development.
+	// config.Load guarantees that no database implies development or an explicit demo.
 	if cfg.DatabaseURL == "" {
-		log.Warn("no DATABASE_URL: data is in memory, demo accounts are created, do not expose this process")
+		log.Warn("no DATABASE_URL: data is in memory and demo accounts with a known password are created")
 		if err := devseed.Run(ctx, people, transport); err != nil {
 			return err
 		}
