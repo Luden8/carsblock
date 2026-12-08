@@ -59,3 +59,18 @@ Then("виден заголовок {string}", async ({ page, world }, title: st
 Then("виден текст {string}", async ({ page }, text: string) => {
   await expect(page.getByText(text)).toBeVisible();
 });
+
+Then("поля входа не шире {int} пикселей", async ({ page }, max: number) => {
+  const box = (await page.getByLabel("Телефон или email").boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(max);
+});
+
+When("набран пароль {string}", async ({ page }, password: string) => {
+  await page.getByLabel("Пароль", { exact: true }).fill(password);
+});
+
+Then("пароль {string} виден", async ({ page }, password: string) => {
+  const field = page.getByLabel("Пароль", { exact: true });
+  await expect(field).toHaveValue(password);
+  await expect(field).toHaveAttribute("type", "text");
+});

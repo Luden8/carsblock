@@ -1,7 +1,7 @@
 "use client";
 
 import type { Role } from "@carsblock/contracts";
-import { Alert, Button, Card, SelectField, TextField } from "@carsblock/ui";
+import { Alert, Button, Card, SelectField, TextField, UserPlus } from "@carsblock/ui";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import type { InviteMemberState } from "../model/state";
@@ -45,6 +45,7 @@ export function InviteMemberForm({ action, initialState = {} }: Props) {
           ))}
         </SelectField>
         <Button type="submit" disabled={pending} className="lg:mt-[1.625rem]">
+          <UserPlus aria-hidden className="size-4" />
           {t("team.invite")}
         </Button>
       </form>

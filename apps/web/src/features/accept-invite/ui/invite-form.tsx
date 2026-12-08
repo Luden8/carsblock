@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, TextField } from "@carsblock/ui";
+import { Alert, Button, Lock, LogIn, PasswordField } from "@carsblock/ui";
 import { useTranslations } from "next-intl";
 import { useActionState, useSyncExternalStore } from "react";
 import type { ApiErrorCode } from "@/shared/config";
@@ -27,16 +27,19 @@ export function InviteForm({ action, initialState = {} }: Props) {
     <form action={formAction} className="flex flex-col gap-4">
       {state.errorCode ? <Alert>{t(`errors.api.${state.errorCode}`)}</Alert> : null}
       <input type="hidden" name="token" value={token} />
-      <TextField
+      <PasswordField
         label={t("auth.newPassword")}
         name="password"
-        type="password"
+        icon={<Lock />}
+        showLabel={t("auth.showPassword")}
+        hideLabel={t("auth.hidePassword")}
         autoComplete="new-password"
         hint={t("auth.passwordRule")}
         error={state.weakPassword ? t("auth.passwordRule") : undefined}
         required
       />
       <Button type="submit" disabled={pending} block>
+        <LogIn aria-hidden className="size-4 rtl:-scale-x-100" />
         {t("auth.saveAndSignIn")}
       </Button>
     </form>

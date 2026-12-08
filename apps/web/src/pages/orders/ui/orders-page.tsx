@@ -1,4 +1,4 @@
-import { buttonStyles, cn, PageHeader } from "@carsblock/ui";
+import { buttonStyles, cn, PageHeader, Plus } from "@carsblock/ui";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { orderStatuses } from "@/entities/order";
@@ -24,6 +24,7 @@ export async function OrdersPage({ searchParams }: { searchParams: Promise<{ sta
         actions={
           canCreate ? (
             <Link href={routes.newOrder} className={cn(buttonStyles(), "hidden lg:inline-flex")}>
+              <Plus aria-hidden className="size-4" />
               {nav("newOrder")}
             </Link>
           ) : undefined

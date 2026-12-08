@@ -28,6 +28,7 @@ export default defineConfig({
             "@carsblock/ui > class-variance-authority",
             "@carsblock/ui > clsx",
             "@carsblock/ui > downshift",
+            "@carsblock/ui > lucide-react",
             "@carsblock/ui > tailwind-merge",
             "next-intl",
             "next/link",

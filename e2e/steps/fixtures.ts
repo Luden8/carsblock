@@ -37,6 +37,6 @@ export async function apiToken(request: APIRequestContext, login: string) {
 
 export async function submitLogin(page: Page, login: string, password: string) {
   await page.getByLabel("Телефон или email").fill(login);
-  await page.getByLabel("Пароль").fill(password);
+  await page.getByLabel("Пароль", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Войти" }).click();
 }

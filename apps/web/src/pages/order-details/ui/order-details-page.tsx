@@ -1,4 +1,4 @@
-import { Card, PageHeader } from "@carsblock/ui";
+import { ArrowLeft, Card, PageHeader } from "@carsblock/ui";
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,7 +33,11 @@ export async function OrderDetailsPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <Link href={routes.orders} className="w-fit py-2 text-sm font-medium text-primary hover:underline">
+      <Link
+        href={routes.orders}
+        className="-mb-2 flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
+      >
+        <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
         {t("details.back")}
       </Link>
       <PageHeader title={t("details.title", { number: orderTitle(order) })} actions={<OrderStatusBadge status={order.status} />} />
