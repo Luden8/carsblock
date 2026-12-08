@@ -61,7 +61,7 @@ func (h *handler) me(w http.ResponseWriter, _ *http.Request, me accounts.Princip
 		"user":        named{me.Actor.UserID, me.Name},
 		"company":     named{me.Actor.CompanyID, me.Company},
 		"role":        me.Actor.Role,
-		"permissions": me.Actor.Role.Permissions(),
+		"permissions": me.Actor.Permissions(),
 	})
 }
 

@@ -170,3 +170,54 @@ func (a *Accounts) TakeInvite(ctx context.Context, tokenHash []byte, now time.Ti
 	}
 	return userID, companyID, err
 }
+
+func (a *Accounts) RolePermissions(ctx context.Context, companyID string) (map[access.Role][]access.Permission, error) {
+	rows, err := a.pool.Query(ctx, `SELECT role, permissions FROM role_permissions WHERE company_id = $1`, companyID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := map[access.Role][]access.Permission{}
+	for rows.Next() {
+		var role access.Role
+		var stored []string
+		if err := rows.Scan(&role, &stored); err != nil {
+			return nil, err
+		}
+		permissions := []access.Permission{}
+		for _, p := range stored {
+			permissions = append(permissions, access.Permission(p))
+		}
+		result[role] = permissions
+	}
+	return result, rows.Err()
+}
+
+func (a *Accounts) SetRolePermissions(ctx context.Context, companyID string, role access.Role, permissions []access.Permission) error {
+	stored := []string{}
+	for _, p := range permissions {
+		stored = append(stored, string(p))
+	}
+	_, err := a.pool.Exec(ctx, `INSERT INTO role_permissions (company_id, role, permissions) VALUES ($1, $2, $3)
+		ON CONFLICT (company_id, role) DO UPDATE SET permissions = excluded.permissions`, companyID, role, stored)
+	return err
+}
+
+func (a *Accounts) Dashboard(ctx context.Context, companyID, userID string) ([]string, error) {
+	var widgets []string
+	err := a.pool.QueryRow(ctx, `SELECT widgets FROM dashboards WHERE company_id = $1 AND user_id = $2`, companyID, userID).
+		Scan(&widgets)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err == nil && widgets == nil {
+		widgets = []string{}
+	}
+	return widgets, err
+}
+
+func (a *Accounts) SetDashboard(ctx context.Context, companyID, userID string, widgets []string) error {
+	_, err := a.pool.Exec(ctx, `INSERT INTO dashboards (company_id, user_id, widgets) VALUES ($1, $2, $3)
+		ON CONFLICT (company_id, user_id) DO UPDATE SET widgets = excluded.widgets`, companyID, userID, widgets)
+	return err
+}

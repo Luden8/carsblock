@@ -16,7 +16,7 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
           aria-current={step.state === "current" ? "step" : undefined}
           className={cn(
             "flex items-center gap-3 sm:flex-1 sm:flex-col sm:items-start sm:gap-2 sm:border-t-4 sm:pt-3",
-            step.state === "todo" ? "sm:border-border" : "sm:border-primary",
+            step.state === "todo" ? "sm:border-border" : "sm:border-accent",
           )}
         >
           <span
@@ -24,7 +24,7 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
             className={cn(
               "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
               step.state === "done" && "border-primary bg-primary text-on-primary",
-              step.state === "current" && "border-2 border-primary text-primary",
+              step.state === "current" && "border-2 border-accent text-accent",
               step.state === "todo" && "border-border-strong text-muted",
             )}
           >

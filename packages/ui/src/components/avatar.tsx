@@ -6,7 +6,7 @@ const avatarStyles = cva("inline-flex shrink-0 select-none items-center justify-
     tone: {
       neutral: "bg-surface-2 text-muted",
       info: "bg-info-bg text-info-fg",
-      violet: "bg-violet-bg text-violet-fg",
+      solid: "bg-text text-surface",
       warning: "bg-warning-bg text-warning-fg",
       success: "bg-success-bg text-success-fg",
     },

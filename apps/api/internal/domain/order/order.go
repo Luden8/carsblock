@@ -89,8 +89,10 @@ func (o Order) AssignableBy(a access.Actor) bool {
 func (o Order) TransitionsFor(a access.Actor) []Status {
 	allowed := []Status{}
 	for _, to := range o.Status.Next() {
-		office := a.Can(access.AssignDrivers) && to != StatusAssigned
-		own := a.Role == access.Driver && o.DriverID == a.UserID && (to == StatusInTransit || to == StatusDelivered)
+		moving := to == StatusInTransit || to == StatusDelivered
+		office := moving && a.Can(access.ChangeStatuses) || to == StatusCancelled && a.Can(access.CancelOrders)
+		// Driving an assigned order is the driver's job, no setting is needed for it.
+		own := moving && a.Role == access.Driver && o.DriverID == a.UserID
 		if office || own {
 			allowed = append(allowed, to)
 		}

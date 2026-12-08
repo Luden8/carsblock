@@ -41,10 +41,26 @@ type orderView struct {
 	AllowedTransitions []order.Status `json:"allowedTransitions"`
 	CanAssignDriver    bool           `json:"canAssignDriver"`
 	CreatedAt          time.Time      `json:"createdAt"`
+	// Present only for cities picked from the dictionary.
+	OriginPoint      *point `json:"originPoint,omitempty"`
+	DestinationPoint *point `json:"destinationPoint,omitempty"`
+}
+
+type point struct {
+	Lat float64 `json:"lat"`
+	Lon float64 `json:"lon"`
+}
+
+func (h *handler) point(placeID string) *point {
+	found, ok := h.Places.Find(placeID)
+	if !ok {
+		return nil
+	}
+	return &point{Lat: found.Lat, Lon: found.Lon}
 }
 
 // view is the only way an order leaves the API, so hidden fields are decided here.
-func view(o order.Order, actor access.Actor) orderView {
+func (h *handler) view(o order.Order, actor access.Actor) orderView {
 	v := orderView{
 		ID:     o.ID,
 		Number: o.Number,
@@ -56,6 +72,8 @@ func view(o order.Order, actor access.Actor) orderView {
 		AllowedTransitions: o.TransitionsFor(actor),
 		CanAssignDriver:    o.AssignableBy(actor),
 		CreatedAt:          o.CreatedAt,
+		OriginPoint:        h.point(o.OriginPlaceID),
+		DestinationPoint:   h.point(o.DestinationPlaceID),
 	}
 	if actor.Can(access.SeePrices) {
 		v.Price = &money{AmountMinor: o.Price.AmountMinor, Currency: o.Price.Currency}
@@ -96,7 +114,7 @@ func (h *handler) listOrders(w http.ResponseWriter, r *http.Request, me accounts
 	}
 	items := make([]orderView, 0, len(found))
 	for _, o := range found {
-		items = append(items, view(o, me.Actor))
+		items = append(items, h.view(o, me.Actor))
 	}
 	reply(w, http.StatusOK, map[string]any{"items": items})
 }
@@ -147,5 +165,5 @@ func (h *handler) one(w http.ResponseWriter, r *http.Request, me accounts.Princi
 		h.fail(w, r, err)
 		return
 	}
-	reply(w, status, view(o, me.Actor))
+	reply(w, status, h.view(o, me.Actor))
 }

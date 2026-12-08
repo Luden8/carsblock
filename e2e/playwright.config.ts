@@ -17,7 +17,8 @@ export default defineConfig({
   projects: [
     // Mobile first: телефон идёт первым и считается основным.
     { name: "mobile", use: { ...devices["Pixel 7"] } },
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    // @single меняет общее для компании состояние и гоняется только на телефоне.
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: /@single/ },
   ],
   webServer: [
     {

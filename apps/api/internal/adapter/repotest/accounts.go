@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -64,6 +65,38 @@ func RunAccounts(t *testing.T, newStore func(t *testing.T) accounts.Store) {
 		}
 	})
 
+	t.Run("role settings and dashboards stay inside their company", func(t *testing.T) {
+		store := newStore(t)
+		m, other := seed(t, store, access.Driver), seed(t, store, access.Driver)
+		for _, wanted := range [][]access.Permission{{access.SeePrices}, {}} {
+			if err := store.SetRolePermissions(ctx, m.CompanyID, access.Driver, wanted); err != nil {
+				t.Fatal(err)
+			}
+			got, err := store.RolePermissions(ctx, m.CompanyID)
+			if err != nil || got[access.Driver] == nil || len(got[access.Driver]) != len(wanted) {
+				t.Fatalf("%#v %v", got, err)
+			}
+		}
+		if got, err := store.RolePermissions(ctx, other.CompanyID); err != nil || len(got) != 0 {
+			t.Errorf("other company: %v %v", got, err)
+		}
+		if got, err := store.Dashboard(ctx, m.CompanyID, m.UserID); err != nil || got != nil {
+			t.Fatalf("no layout yet: %#v %v", got, err)
+		}
+		for _, wanted := range [][]string{{"map", "summary"}, {}} {
+			if err := store.SetDashboard(ctx, m.CompanyID, m.UserID, wanted); err != nil {
+				t.Fatal(err)
+			}
+			got, err := store.Dashboard(ctx, m.CompanyID, m.UserID)
+			if err != nil || got == nil || !slices.Equal(got, wanted) {
+				t.Fatalf("%#v %v", got, err)
+			}
+		}
+		if got, err := store.Dashboard(ctx, other.CompanyID, m.UserID); err != nil || got != nil {
+			t.Errorf("other company: %v %v", got, err)
+		}
+	})
+
 	t.Run("members are scoped by company", func(t *testing.T) {
 		store := newStore(t)
 		m, other := seed(t, store, access.Driver), seed(t, store, access.Owner)
@@ -89,8 +122,8 @@ func RunAccounts(t *testing.T, newStore func(t *testing.T) accounts.Store) {
 			t.Fatal(err)
 		}
 		got, err := store.Session(ctx, token, now)
-		want := access.Actor{UserID: m.UserID, CompanyID: m.CompanyID, Role: access.Logist}
-		if err != nil || got.Actor != want || got.Name != "Айбек" || got.Company != "Демо" {
+		if err != nil || got.Actor.UserID != m.UserID || got.Actor.CompanyID != m.CompanyID ||
+			got.Actor.Role != access.Logist || got.Name != "Айбек" || got.Company != "Демо" {
 			t.Fatalf("%+v %v", got, err)
 		}
 		denied := func(when string, at time.Time) {

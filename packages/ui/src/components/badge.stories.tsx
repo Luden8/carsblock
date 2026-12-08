@@ -10,7 +10,9 @@ export const Tones: Story = {
     <div className="flex flex-wrap gap-2">
       <Badge>neutral</Badge>
       <Badge tone="info">info</Badge>
-      <Badge tone="violet">violet</Badge>
+      <Badge tone="solid">solid</Badge>
+      <Badge tone="outline">outline</Badge>
+      <Badge tone="plain">plain</Badge>
       <Badge tone="warning">warning</Badge>
       <Badge tone="success">success</Badge>
       <Badge tone="danger">danger</Badge>

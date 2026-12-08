@@ -23,6 +23,8 @@ type Accounts struct {
 	passwords map[string]string
 	sessions  map[string]grant
 	invites   map[string]grant
+	roles     map[string]map[access.Role][]access.Permission // by company id
+	layouts   map[[2]string][]string                         // by company and user id
 }
 
 func NewAccounts() *Accounts {
@@ -32,6 +34,8 @@ func NewAccounts() *Accounts {
 		passwords: map[string]string{},
 		sessions:  map[string]grant{},
 		invites:   map[string]grant{},
+		roles:     map[string]map[access.Role][]access.Permission{},
+		layouts:   map[[2]string][]string{},
 	}
 }
 
@@ -199,4 +203,41 @@ func (a *Accounts) TakeInvite(_ context.Context, hash []byte, now time.Time) (st
 	}
 	delete(a.invites, string(hash))
 	return g.userID, g.companyID, nil
+}
+
+func (a *Accounts) RolePermissions(_ context.Context, companyID string) (map[access.Role][]access.Permission, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	result := map[access.Role][]access.Permission{}
+	for role, permissions := range a.roles[companyID] {
+		result[role] = append([]access.Permission{}, permissions...)
+	}
+	return result, nil
+}
+
+func (a *Accounts) SetRolePermissions(_ context.Context, companyID string, role access.Role, permissions []access.Permission) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.roles[companyID] == nil {
+		a.roles[companyID] = map[access.Role][]access.Permission{}
+	}
+	a.roles[companyID][role] = append([]access.Permission{}, permissions...)
+	return nil
+}
+
+func (a *Accounts) Dashboard(_ context.Context, companyID, userID string) ([]string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	widgets, ok := a.layouts[[2]string{companyID, userID}]
+	if !ok {
+		return nil, nil
+	}
+	return append([]string{}, widgets...), nil
+}
+
+func (a *Accounts) SetDashboard(_ context.Context, companyID, userID string, widgets []string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.layouts[[2]string{companyID, userID}] = append([]string{}, widgets...)
+	return nil
 }

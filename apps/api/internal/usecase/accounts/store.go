@@ -37,6 +37,14 @@ type Store interface {
 	Credentials(ctx context.Context, login string) (access.Member, string, error)
 	SetPassword(ctx context.Context, userID, hash string) error
 
+	// RolePermissions holds only the roles the company has changed.
+	RolePermissions(ctx context.Context, companyID string) (map[access.Role][]access.Permission, error)
+	SetRolePermissions(ctx context.Context, companyID string, role access.Role, permissions []access.Permission) error
+
+	// Dashboard is nil until the person arranges one; an empty slice is a real choice.
+	Dashboard(ctx context.Context, companyID, userID string) ([]string, error)
+	SetDashboard(ctx context.Context, companyID, userID string, widgets []string) error
+
 	CreateSession(ctx context.Context, tokenHash []byte, userID, companyID string, expires time.Time) error
 	// Session returns access.ErrUnauthenticated unless the session is unexpired
 	// and both the member and the company are active.

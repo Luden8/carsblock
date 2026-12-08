@@ -13,17 +13,17 @@ export function AuthShell({ children, languageSwitcher }: { children: ReactNode;
   const t = useTranslations("brand");
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="hidden border-e border-border bg-surface p-10 lg:flex lg:flex-col lg:gap-10 xl:p-14">
+      <aside data-theme="dark" className="hidden bg-bg p-10 text-text lg:flex lg:flex-col lg:gap-10 xl:p-14">
         <Logo />
         <div className="my-auto flex max-w-md flex-col gap-10">
           <div className="flex flex-col gap-3">
-            <p className="text-3xl font-bold tracking-tight text-balance">{t("headline")}</p>
+            <p className="text-4xl font-semibold tracking-tight text-balance">{t("headline")}</p>
             <p className="text-muted">{t("summary")}</p>
           </div>
           <ul className="flex flex-col gap-6">
             {points.map(({ key, Icon }) => (
               <li key={key} className="flex gap-4">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-info-bg text-info-fg">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-primary text-on-primary">
                   <Icon aria-hidden className="size-5" />
                 </span>
                 <div className="min-w-0">

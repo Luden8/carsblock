@@ -6,25 +6,32 @@ import { countByStatus, OrderList } from "@/entities/order";
 import { StatusFilter } from "@/features/filter-orders";
 import { routes } from "@/shared/config";
 
-type Props = { orders: Order[]; status?: OrderStatus; canCreate: boolean };
+type Props = {
+  orders: Order[];
+  status?: OrderStatus;
+  canCreate: boolean;
+  /** Человек видит только назначенные ему перевозки. */
+  own?: boolean;
+};
 
-export function OrderBoard({ orders, status, canCreate }: Props) {
+export function OrderBoard({ orders, status, canCreate, own = false }: Props) {
   const t = useTranslations("orders");
   const visible = status ? orders.filter((order) => order.status === status) : orders;
 
   if (orders.length === 0) {
-    return canCreate ? (
+    if (own) return <EmptyState title={t("driverEmptyTitle")} description={t("driverEmptyDescription")} />;
+    return (
       <EmptyState
         title={t("emptyTitle")}
-        description={t("emptyDescription")}
+        description={t(canCreate ? "emptyDescription" : "description")}
         action={
-          <Link href={routes.newOrder} className={buttonStyles()}>
-            {t("create")}
-          </Link>
+          canCreate ? (
+            <Link href={routes.newOrder} className={buttonStyles()}>
+              {t("create")}
+            </Link>
+          ) : undefined
         }
       />
-    ) : (
-      <EmptyState title={t("driverEmptyTitle")} description={t("driverEmptyDescription")} />
     );
   }
 
@@ -32,7 +39,7 @@ export function OrderBoard({ orders, status, canCreate }: Props) {
     <>
       <StatusFilter active={status} counts={countByStatus(orders)} total={orders.length} />
       {visible.length > 0 ? (
-        <OrderList orders={visible} showDriver={canCreate} />
+        <OrderList orders={visible} showDriver={!own} />
       ) : (
         <EmptyState title={t("nothingTitle")} description={t("nothingDescription")} />
       )}

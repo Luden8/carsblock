@@ -1,0 +1,44 @@
+.route-line {
+  --route: var(--cb-text);
+  stroke: var(--route);
+}
+.route-new {
+  --route: var(--cb-muted);
+}
+.route-in_transit {
+  --route: var(--cb-accent);
+}
+.route-delivered {
+  --route: var(--cb-border-strong);
+}
+.route-line.route-end {
+  fill: var(--route);
+}
+.leaflet-container {
+  background: var(--cb-surface-2);
+  font-family: inherit;
+}
+.leaflet-container .leaflet-control-attribution,
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-container .leaflet-bar a {
+  background: var(--cb-surface);
+  color: var(--cb-text);
+}
+.leaflet-container .leaflet-control-attribution a,
+.leaflet-container .leaflet-popup-content a {
+  color: var(--cb-accent);
+  text-decoration: underline;
+}
+/* Плитки обесцвечены, чтобы цвет на карте означал только маршрут. Тёмных у OpenStreetMap нет. */
+.leaflet-tile-pane {
+  filter: grayscale(1) brightness(1.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .leaflet-tile-pane {
+    filter: grayscale(1) invert(1) brightness(0.8) contrast(0.9);
+  }
+}
+:root[data-theme="dark"] .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(0.8) contrast(0.9);
+}

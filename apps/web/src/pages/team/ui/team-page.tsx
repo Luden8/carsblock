@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { inviteMemberAction, InviteMemberForm, memberAction, MemberActions } from "@/features/manage-team";
 import { listMembers, requireSession } from "@/shared/api";
 import { TeamList } from "@/widgets/team-list";
+import { TeamTabs } from "./team-tabs";
 
 export async function TeamPage() {
   const me = await requireSession("members:manage");
@@ -10,6 +11,7 @@ export async function TeamPage() {
   return (
     <>
       <PageHeader title={t("title")} description={me.company.name} />
+      <TeamTabs current="members" />
       <InviteMemberForm action={inviteMemberAction} />
       <TeamList
         members={members}

@@ -107,6 +107,10 @@ func TestRouteAccessMatrix(t *testing.T) {
 		{"POST", "/api/v1/orders", valid, [4]int{401, 403, 201, 201}},
 		{"GET", "/api/v1/drivers", "", [4]int{401, 403, 200, 200}},
 		{"GET", "/api/v1/members", "", [4]int{401, 403, 403, 200}},
+		{"GET", "/api/v1/roles", "", [4]int{401, 403, 403, 200}},
+		{"POST", "/api/v1/roles/driver", `{"permissions":[]}`, [4]int{401, 403, 403, 200}},
+		{"GET", "/api/v1/dashboard", "", [4]int{401, 200, 200, 200}},
+		{"POST", "/api/v1/dashboard", `{"widgets":["map"]}`, [4]int{401, 204, 204, 204}},
 		{"POST", "/api/v1/members", `{"name":"N","login":"new-%s@demo.test","role":"driver"}`, [4]int{401, 403, 403, 201}},
 	}
 	w := newWorld(t)
@@ -187,7 +191,7 @@ func TestLoginLogoutAndInvite(t *testing.T) {
 
 	w.token["fresh"] = body["token"].(string)
 	code, me := w.call("fresh", "GET", "/api/v1/auth/me", "")
-	if code != 200 || me["role"] != "logist" || len(me["permissions"].([]any)) != 4 {
+	if code != 200 || me["role"] != "logist" || len(me["permissions"].([]any)) != 6 {
 		t.Errorf("me: %d %v", code, me)
 	}
 	if code, _ := w.call("fresh", "POST", "/api/v1/auth/logout", ""); code != 204 {
@@ -248,5 +252,74 @@ func TestPlacesFollowLanguage(t *testing.T) {
 	items, _ := body["items"].([]any)
 	if code != 200 || len(items) == 0 || items[0].(map[string]any)["name"] != "Dubai" {
 		t.Errorf("%d %v", code, body)
+	}
+}
+
+func TestPermissionSettingsChangeWhatTheAPIReturns(t *testing.T) {
+	w := newWorld(t)
+	id := w.newOrder()
+	if code, _ := w.call("driver", "GET", "/api/v1/orders/"+id, ""); code != 404 {
+		t.Fatalf("before: %d", code)
+	}
+	code, saved := w.call("owner", "POST", "/api/v1/roles/driver", `{"permissions":["orders:cancel"]}`)
+	if code != 200 || len(saved["permissions"].([]any)) != 2 {
+		t.Fatalf("save adds what is required: %d %v", code, saved)
+	}
+	code, order := w.call("driver", "GET", "/api/v1/orders/"+id, "")
+	if code != 200 || order["price"] != nil || len(order["allowedTransitions"].([]any)) != 1 {
+		t.Errorf("after: %d %v", code, order)
+	}
+	code, roles := w.call("owner", "GET", "/api/v1/roles", "")
+	if code != 200 || len(roles["permissions"].([]any)) != 6 || len(roles["roles"].([]any)) != 3 {
+		t.Errorf("roles: %d %v", code, roles)
+	}
+	// Другая компания живёт со своими настройками.
+	_, alien := w.call("alien", "GET", "/api/v1/roles", "")
+	driver := alien["roles"].([]any)[2].(map[string]any)
+	if len(driver["permissions"].([]any)) != 0 {
+		t.Errorf("leaked to another company: %v", driver)
+	}
+	for body, want := range map[string]int{`{"permissions":["members:manage"]}`: 422, `{"permissions":["all"]}`: 422} {
+		if code, _ := w.call("owner", "POST", "/api/v1/roles/logist", body); code != want {
+			t.Errorf("%s: %d", body, code)
+		}
+	}
+	if code, _ := w.call("owner", "POST", "/api/v1/roles/owner", `{"permissions":[]}`); code != 403 {
+		t.Errorf("owner role: %d", code)
+	}
+}
+
+func TestDashboardLayoutIsPersonal(t *testing.T) {
+	w := newWorld(t)
+	if code, got := w.call("logist", "GET", "/api/v1/dashboard", ""); code != 200 || got["widgets"] != nil {
+		t.Fatalf("default: %d %v", code, got)
+	}
+	if code, _ := w.call("logist", "POST", "/api/v1/dashboard", `{"widgets":["recent","map"]}`); code != 204 {
+		t.Fatalf("save: %d", code)
+	}
+	_, mine := w.call("logist", "GET", "/api/v1/dashboard", "")
+	_, theirs := w.call("owner", "GET", "/api/v1/dashboard", "")
+	if len(mine["widgets"].([]any)) != 2 || theirs["widgets"] != nil {
+		t.Errorf("%v %v", mine, theirs)
+	}
+	code, bad := w.call("logist", "POST", "/api/v1/dashboard", `{"widgets":["nope"]}`)
+	if code != 422 || bad["code"] != "validation" {
+		t.Errorf("unknown widget: %d %v", code, bad)
+	}
+}
+
+func TestOrdersCarryMapPointsForKnownCities(t *testing.T) {
+	w := newWorld(t)
+	body := `{"clientName":"a","vehicle":"b","origin":"Алматы","destination":"деревня","originPlaceId":"1526384","price":{"amountMinor":1,"currency":"KGS"}}`
+	code, created := w.call("logist", "POST", "/api/v1/orders", body)
+	if code != 201 {
+		t.Fatalf("%d %v", code, created)
+	}
+	point, ok := created["originPoint"].(map[string]any)
+	if !ok || point["lat"].(float64) < 43 || point["lat"].(float64) > 44 {
+		t.Errorf("origin: %v", created["originPoint"])
+	}
+	if created["destinationPoint"] != nil {
+		t.Errorf("a city typed by hand has no point: %v", created["destinationPoint"])
 	}
 }

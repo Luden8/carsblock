@@ -1,4 +1,4 @@
-import { buttonStyles, cn, PageHeader, Plus } from "@carsblock/ui";
+import { buttonStyles, PageHeader, Plus } from "@carsblock/ui";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { orderStatuses } from "@/entities/order";
@@ -14,23 +14,24 @@ export async function OrdersPage({ searchParams }: { searchParams: Promise<{ sta
     getTranslations("orders"),
     getTranslations("nav"),
   ]);
-  const driver = me.role === "driver";
+  // Без права видеть всё человек видит только назначенные ему перевозки.
+  const own = !can(me, "orders:read-all");
   const canCreate = can(me, "orders:create");
   return (
     <>
       <PageHeader
-        title={t(driver ? "driverTitle" : "title")}
-        description={t(driver ? "driverDescription" : "description")}
+        title={t(own ? "driverTitle" : "title")}
+        description={t(own ? "driverDescription" : "description")}
         actions={
           canCreate ? (
-            <Link href={routes.newOrder} className={cn(buttonStyles(), "hidden lg:inline-flex")}>
+            <Link href={routes.newOrder} className={buttonStyles()}>
               <Plus aria-hidden className="size-4" />
               {nav("newOrder")}
             </Link>
           ) : undefined
         }
       />
-      <OrderBoard orders={orders} status={orderStatuses.find((item) => item === status)} canCreate={canCreate} />
+      <OrderBoard orders={orders} status={orderStatuses.find((item) => item === status)} canCreate={canCreate} own={own} />
     </>
   );
 }

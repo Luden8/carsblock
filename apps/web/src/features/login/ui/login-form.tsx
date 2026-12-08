@@ -53,7 +53,7 @@ export function LoginForm({ action, initialState = {}, demoAccounts }: Props) {
                   <button
                     type="submit"
                     disabled={pending}
-                    className="flex w-full items-center gap-3 rounded-card border border-border bg-surface p-3 text-start transition-colors hover:border-primary hover:bg-surface-2 disabled:opacity-60"
+                    className="flex w-full items-center gap-3 rounded-card border border-border bg-surface p-3 text-start transition-colors hover:border-accent hover:bg-surface-2 disabled:opacity-60"
                   >
                     <Avatar name={account.name} tone={roleTones[account.role]} size="lg" />
                     <span className="min-w-0 flex-1">
