@@ -6,7 +6,15 @@ const owner = {
   user: { id: "1", name: "Айбек" },
   company: { id: "c", name: "Демо Логистик" },
   role: "owner" as const,
-  permissions: ["orders:create", "orders:read-all", "prices:read", "orders:assign", "members:manage"] as const,
+  permissions: [
+    "orders:read-all",
+    "orders:create",
+    "prices:read",
+    "orders:assign",
+    "orders:status",
+    "orders:cancel",
+    "members:manage",
+  ] as const,
 };
 
 const meta = {

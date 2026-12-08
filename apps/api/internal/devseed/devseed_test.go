@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/carsblock/api/internal/adapter/geonames"
 	"github.com/carsblock/api/internal/adapter/memory"
 	"github.com/carsblock/api/internal/adapter/password"
 	"github.com/carsblock/api/internal/devseed"
@@ -16,6 +17,10 @@ import (
 // Демо-аккаунты из README должны входить с настоящим хешированием.
 func TestDemoAccountsWork(t *testing.T) {
 	ctx := context.Background()
+	cities, err := geonames.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
 	people := accounts.NewService(memory.NewAccounts(), password.NewArgon2id(), time.Now)
 	transport := orders.NewService(memory.NewOrders(), people)
 	if err := devseed.Run(ctx, people, transport); err != nil {
@@ -38,6 +43,12 @@ func TestDemoAccountsWork(t *testing.T) {
 		seen := map[order.Status]int{}
 		for _, o := range list {
 			seen[o.Status]++
+			// Без точек заявка не появится на карте.
+			for _, id := range []string{o.OriginPlaceID, o.DestinationPlaceID} {
+				if _, ok := cities.ByID(id); !ok {
+					t.Errorf("%s → %s: unknown place %q", o.Origin, o.Destination, id)
+				}
+			}
 		}
 		for _, status := range []order.Status{order.StatusNew, order.StatusAssigned, order.StatusInTransit, order.StatusDelivered, order.StatusCancelled} {
 			if seen[status] == 0 {

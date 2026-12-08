@@ -238,6 +238,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Права ролей в компании (только владелец) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Настройки */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @description Что можно настраивать */
+                            permissions: components["schemas"]["Permission"][];
+                            roles: components["schemas"]["RoleSettings"][];
+                        };
+                    };
+                };
+                /** @description Недостаточно прав */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/roles/{role}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Изменить права роли. Нужные зависимости добавляются сами */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    role: components["schemas"]["Role"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        permissions: components["schemas"]["Permission"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description Сохранённые права */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleSettings"];
+                    };
+                };
+                /** @description Недостаточно прав или роль владельца */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Неизвестное или ненастраиваемое право */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Своя раскладка дашборда */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description null, пока раскладку не меняли */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            widgets: components["schemas"]["WidgetId"][] | null;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Сохранить раскладку дашборда */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        widgets: components["schemas"]["WidgetId"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description Сохранено */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Неизвестный или повторяющийся виджет */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -262,7 +436,19 @@ export interface components {
         /** @enum {string} */
         Role: "owner" | "logist" | "driver";
         /** @enum {string} */
-        Permission: "orders:create" | "orders:read-all" | "prices:read" | "orders:assign" | "members:manage";
+        Permission: "orders:read-all" | "orders:create" | "prices:read" | "orders:assign" | "orders:status" | "orders:cancel" | "members:manage";
+        Point: {
+            lat: number;
+            lon: number;
+        };
+        RoleSettings: {
+            role: components["schemas"]["Role"];
+            permissions: components["schemas"]["Permission"][];
+            /** @description Права владельца менять нельзя */
+            editable: boolean;
+        };
+        /** @enum {string} */
+        WidgetId: "summary" | "unassigned" | "map" | "recent" | "drivers" | "revenue";
         Named: {
             id: string;
             name: string;
@@ -309,6 +495,9 @@ export interface components {
             /** @description Что может сделать именно этот пользователь */
             allowedTransitions: components["schemas"]["OrderStatus"][];
             canAssignDriver: boolean;
+            /** @description Только для города из справочника */
+            originPoint?: components["schemas"]["Point"];
+            destinationPoint?: components["schemas"]["Point"];
             /** Format: date-time */
             createdAt: string;
         };

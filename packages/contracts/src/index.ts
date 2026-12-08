@@ -12,3 +12,6 @@ export type Permission = components["schemas"]["Permission"];
 export type Me = components["schemas"]["Me"];
 export type Member = components["schemas"]["Member"];
 export type Named = components["schemas"]["Named"];
+export type Point = components["schemas"]["Point"];
+export type RoleSettings = components["schemas"]["RoleSettings"];
+export type WidgetId = components["schemas"]["WidgetId"];

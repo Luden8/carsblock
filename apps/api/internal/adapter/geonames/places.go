@@ -32,7 +32,10 @@ var mainMarkets = map[string]bool{
 }
 
 // Index keeps main markets first, each group ordered by population.
-type Index struct{ entries []entry }
+type Index struct {
+	entries []entry
+	byID    map[string]place.Place
+}
 
 func Load() (*Index, error) {
 	index := &Index{}
@@ -67,6 +70,10 @@ func Load() (*Index, error) {
 	slices.SortStableFunc(index.entries, func(a, b entry) int {
 		return marketRank(a) - marketRank(b)
 	})
+	index.byID = make(map[string]place.Place, len(index.entries))
+	for _, e := range index.entries {
+		index.byID[e.place.ID] = e.place
+	}
 	return index, scanner.Err()
 }
 
@@ -122,6 +129,12 @@ func (e entry) in(lang string) place.Place {
 		found.Name = e.ky
 	}
 	return found
+}
+
+// ByID finds a place picked earlier. Its name is Russian.
+func (i *Index) ByID(id string) (place.Place, bool) {
+	found, ok := i.byID[id]
+	return found, ok
 }
 
 func (i *Index) Search(query, lang string, limit int) []place.Place {

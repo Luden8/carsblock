@@ -2,6 +2,7 @@ export { cn } from "./lib/cn";
 export { Badge, type BadgeTone } from "./components/badge";
 export { Button, buttonStyles, type ButtonProps } from "./components/button";
 export { SelectField, TextField } from "./components/field";
+export { CheckboxField } from "./components/checkbox-field";
 export { PasswordField } from "./components/password-field";
 export { Avatar, type AvatarTone } from "./components/avatar";
 export * from "./components/icons";

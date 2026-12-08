@@ -62,6 +62,10 @@ func NewRouter(services Services, log *slog.Logger) http.Handler {
 		"POST /api/v1/members":             h.invite,
 		"POST /api/v1/members/{id}":        h.updateMember,
 		"POST /api/v1/members/{id}/invite": h.reissueInvite,
+		"GET /api/v1/roles":                h.roles,
+		"POST /api/v1/roles/{role}":        h.setRole,
+		"GET /api/v1/dashboard":            h.dashboard,
+		"POST /api/v1/dashboard":           h.setDashboard,
 	} {
 		mux.Handle(pattern, h.signed(next))
 	}
@@ -108,6 +112,8 @@ var failures = []failure{
 	{err: access.ErrWeakPassword, status: 422, code: "validation", fields: map[string]string{"password": order.Invalid}},
 	{err: accounts.ErrBadLogin, status: 422, code: "validation", fields: map[string]string{"login": order.Invalid}},
 	{err: accounts.ErrBadName, status: 422, code: "validation", fields: map[string]string{"name": order.Invalid}},
+	{err: access.ErrUnknownPermission, status: 422, code: "validation", fields: map[string]string{"permissions": order.Invalid}},
+	{err: accounts.ErrBadLayout, status: 422, code: "validation", fields: map[string]string{"widgets": order.Invalid}},
 	{err: order.ErrNotFound, status: http.StatusNotFound, code: "not_found"},
 	{err: order.ErrForbiddenTransition, status: http.StatusConflict, code: "forbidden_transition"},
 	{err: order.ErrConflict, status: http.StatusConflict, code: "conflict"},

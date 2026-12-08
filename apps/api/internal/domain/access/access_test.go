@@ -7,19 +7,22 @@ import (
 	"github.com/carsblock/api/internal/domain/access"
 )
 
-// Таблица прав целиком: любое изменение прав должно быть видно в этом тесте.
+// Таблица прав по умолчанию целиком: любое изменение должно быть видно в этом тесте.
 func TestPermissionMatrix(t *testing.T) {
-	all := []access.Permission{access.CreateOrders, access.SeeAllOrders, access.SeePrices, access.AssignDrivers, access.ManageMembers}
+	all := []access.Permission{
+		access.SeeAllOrders, access.CreateOrders, access.SeePrices, access.AssignDrivers,
+		access.ChangeStatuses, access.CancelOrders, access.ManageMembers,
+	}
 	want := map[access.Role]string{
-		access.Owner:  "11111",
-		access.Logist: "11110",
-		access.Driver: "00000",
-		"hacker":      "00000",
-		"":            "00000",
+		access.Owner:  "1111111",
+		access.Logist: "1111110",
+		access.Driver: "0000000",
+		"hacker":      "0000000",
+		"":            "0000000",
 	}
 	for role, row := range want {
 		for i, permission := range all {
-			if got := role.Can(permission); got != (row[i] == '1') {
+			if got := (access.Actor{Role: role}).Can(permission); got != (row[i] == '1') {
 				t.Errorf("%q %s: got %v", role, permission, got)
 			}
 		}

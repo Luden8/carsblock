@@ -250,6 +250,72 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /api/v1/roles:
+    get:
+      summary: Права ролей в компании (только владелец)
+      responses:
+        "200":
+          description: Настройки
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [permissions, roles]
+                properties:
+                  permissions: { type: array, items: { $ref: "#/components/schemas/Permission" }, description: Что можно настраивать }
+                  roles: { type: array, items: { $ref: "#/components/schemas/RoleSettings" } }
+        "403": { description: Недостаточно прав }
+  /api/v1/roles/{role}:
+    post:
+      summary: Изменить права роли. Нужные зависимости добавляются сами
+      parameters:
+        - { name: role, in: path, required: true, schema: { $ref: "#/components/schemas/Role" } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permissions]
+              properties:
+                permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+      responses:
+        "200":
+          description: Сохранённые права
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoleSettings" }
+        "403": { description: Недостаточно прав или роль владельца }
+        "422": { description: Неизвестное или ненастраиваемое право }
+  /api/v1/dashboard:
+    get:
+      summary: Своя раскладка дашборда
+      responses:
+        "200":
+          description: null, пока раскладку не меняли
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [widgets]
+                properties:
+                  widgets:
+                    type: [array, "null"]
+                    items: { $ref: "#/components/schemas/WidgetId" }
+    post:
+      summary: Сохранить раскладку дашборда
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [widgets]
+              properties:
+                widgets: { type: array, items: { $ref: "#/components/schemas/WidgetId" } }
+      responses:
+        "204": { description: Сохранено }
+        "422": { description: Неизвестный или повторяющийся виджет }
 components:
   securitySchemes:
     session: { type: http, scheme: bearer }
@@ -293,7 +359,23 @@ components:
       enum: [owner, logist, driver]
     Permission:
       type: string
-      enum: [orders:create, orders:read-all, prices:read, orders:assign, members:manage]
+      enum: [orders:read-all, orders:create, prices:read, orders:assign, orders:status, orders:cancel, members:manage]
+    Point:
+      type: object
+      required: [lat, lon]
+      properties:
+        lat: { type: number }
+        lon: { type: number }
+    RoleSettings:
+      type: object
+      required: [role, permissions, editable]
+      properties:
+        role: { $ref: "#/components/schemas/Role" }
+        permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+        editable: { type: boolean, description: Права владельца менять нельзя }
+    WidgetId:
+      type: string
+      enum: [summary, unassigned, map, recent, drivers, revenue]
     Named:
       type: object
       required: [id, name]
@@ -354,6 +436,8 @@ components:
               items: { $ref: "#/components/schemas/OrderStatus" }
               description: Что может сделать именно этот пользователь
             canAssignDriver: { type: boolean }
+            originPoint: { $ref: "#/components/schemas/Point", description: Только для города из справочника }
+            destinationPoint: { $ref: "#/components/schemas/Point" }
             createdAt: { type: string, format: date-time }
     Error:
       type: object

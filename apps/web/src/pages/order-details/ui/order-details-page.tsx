@@ -6,8 +6,9 @@ import { OrderProgress, OrderStatusBadge, orderTitle } from "@/entities/order";
 import { assignDriverAction, AssignDriverForm } from "@/features/assign-driver";
 import { getOrder, listDrivers, requireSession } from "@/shared/api";
 import { changeStatusAction, StatusActions } from "@/features/change-order-status";
-import { routes } from "@/shared/config";
+import { mapTileUrl, routes } from "@/shared/config";
 import { formatDate, formatMoney } from "@/shared/lib";
+import { RouteMap, toRoutes } from "@/widgets/route-map";
 
 export async function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
   await requireSession();
@@ -30,12 +31,13 @@ export async function OrderDetailsPage({ params }: { params: Promise<{ id: strin
     ...(order.price ? [["price", formatMoney(order.price, locale)] as const] : []),
     ["created", formatDate(order.createdAt, locale)],
   ] as const;
+  const route = toRoutes([order], (value) => t(`status.${value}`));
 
   return (
     <>
       <Link
         href={routes.orders}
-        className="-mb-2 flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-primary hover:underline"
+        className="-mb-2 flex min-h-11 w-fit items-center gap-2 text-sm font-medium text-accent hover:underline"
       >
         <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
         {t("details.back")}
@@ -58,6 +60,7 @@ export async function OrderDetailsPage({ params }: { params: Promise<{ id: strin
           ))}
         </dl>
       </Card>
+      {route.length > 0 ? <RouteMap routes={route} tileUrl={mapTileUrl()} label={t("fields.route")} /> : null}
     </>
   );
 }

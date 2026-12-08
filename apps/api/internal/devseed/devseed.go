@@ -57,6 +57,22 @@ func Run(ctx context.Context, people *accounts.Service, transport *orders.Servic
 		return err
 	}
 
+	// GeoNames ids, so that demo orders show up on the map.
+	placeIDs := map[string]string{
+		"Дубай":       "292223",
+		"Алматы":      "1526384",
+		"Владивосток": "2013348",
+		"Бишкек":      "1528675",
+		"Бусан":       "1838524",
+		"Новосибирск": "1496747",
+		"Джебель-Али": "291831",
+		"Эр-Рияд":     "108410",
+		"Тбилиси":     "611717",
+		"Астана":      "1526273",
+		"Поти":        "612366",
+		"Ош":          "1527534",
+		"Ташкент":     "1512569",
+	}
 	var nobody access.Actor
 	delivered := []order.Status{order.StatusInTransit, order.StatusDelivered}
 	onTheWay := []order.Status{order.StatusInTransit}
@@ -84,6 +100,7 @@ func Run(ctx context.Context, people *accounts.Service, transport *orders.Servic
 	for _, r := range rows {
 		o, err := transport.Create(ctx, owner, order.Draft{
 			ClientName: r.client, Vehicle: r.vehicle, VIN: r.vin, Origin: r.from, Destination: r.to,
+			OriginPlaceID: placeIDs[r.from], DestinationPlaceID: placeIDs[r.to],
 			Price: order.Money{AmountMinor: r.amount * 100, Currency: r.currency},
 		})
 		if err != nil {

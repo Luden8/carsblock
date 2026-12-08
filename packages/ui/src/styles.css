@@ -1,5 +1,5 @@
 /* Подключается приложением после `@import "tailwindcss"`. */
-@import "@fontsource-variable/golos-text";
+@import "@fontsource-variable/onest";
 @import "./tokens.css";
 
 @source "./";
@@ -13,7 +13,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 }

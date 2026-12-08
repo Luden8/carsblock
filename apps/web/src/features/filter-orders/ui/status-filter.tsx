@@ -22,10 +22,10 @@ export function StatusFilter({ active, counts, total }: Props) {
               href={item.status ? `${routes.orders}?status=${item.status}` : routes.orders}
               aria-current={item.status === active ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap",
+                "flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium whitespace-nowrap",
                 item.status === active
-                  ? "border-primary bg-primary text-on-primary"
-                  : "border-border bg-surface hover:border-border-strong",
+                  ? "bg-text text-surface"
+                  : "text-muted hover:bg-surface-2 hover:text-text",
               )}
             >
               {item.label}

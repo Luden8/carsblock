@@ -13,5 +13,5 @@ type Story = StoryObj<typeof meta>;
 export const Filled: Story = {};
 export const Empty: Story = { args: { orders: [] } };
 export const NothingFound: Story = { args: { status: "delivered" } };
-export const DriverEmpty: Story = { args: { orders: [], canCreate: false } };
+export const DriverEmpty: Story = { args: { orders: [], canCreate: false, own: true } };
 export const DarkRtl: Story = { globals: { theme: "dark", dir: "rtl" } };

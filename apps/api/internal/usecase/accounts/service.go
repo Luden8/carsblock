@@ -215,7 +215,17 @@ func (s *Service) Authenticate(ctx context.Context, token string) (Principal, er
 	if token == "" {
 		return Principal{}, access.ErrUnauthenticated
 	}
-	return s.store.Session(ctx, hashToken(token), s.now())
+	me, err := s.store.Session(ctx, hashToken(token), s.now())
+	if err != nil {
+		return Principal{}, err
+	}
+	// Read on every request, so a change of permissions applies at once.
+	changed, err := s.store.RolePermissions(ctx, me.Actor.CompanyID)
+	if err != nil {
+		return Principal{}, err
+	}
+	me.Actor.Granted = changed[me.Actor.Role]
+	return me, nil
 }
 
 func (s *Service) Logout(ctx context.Context, token string) error {

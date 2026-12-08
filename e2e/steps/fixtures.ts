@@ -16,6 +16,7 @@ export const demoPassword = "demo-password";
 export type World = {
   client: string;
   orderId?: string;
+  orderTitle?: string;
   employee?: { name: string; login: string; link?: string; page?: Page };
 };
 

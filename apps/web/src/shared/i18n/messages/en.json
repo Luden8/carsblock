@@ -9,7 +9,9 @@
     "sections": "Sections",
     "orders": "Orders",
     "newOrder": "New order",
-    "team": "Team"
+    "team": "Team",
+    "dashboard": "Overview",
+    "map": "Map"
   },
   "orders": {
     "title": "Orders",
@@ -155,7 +157,9 @@
     "enable": "Enable",
     "disabled": "Disabled",
     "pending": "No password yet",
-    "you": "You"
+    "you": "You",
+    "tabMembers": "Members",
+    "tabRoles": "Role permissions"
   },
   "assign": {
     "choose": "Choose a driver",
@@ -178,5 +182,77 @@
       "title": "Three languages",
       "text": "Russian, Kyrgyz, English"
     }
+  },
+  "rolesPage": {
+    "title": "Role permissions",
+    "description": "Choose what each role can do. Changes apply immediately.",
+    "save": "Save",
+    "saved": "Saved",
+    "locked": "The owner always has every permission, including managing the team."
+  },
+  "permissions": {
+    "orders:read-all": {
+      "title": "See all orders",
+      "hint": "Without it only orders assigned to them are visible"
+    },
+    "orders:create": {
+      "title": "Create orders",
+      "hint": "Also needs all orders and prices"
+    },
+    "prices:read": {
+      "title": "See prices",
+      "hint": "Transport price and totals on the overview"
+    },
+    "orders:assign": {
+      "title": "Assign drivers",
+      "hint": "Choose who carries the vehicle"
+    },
+    "orders:status": {
+      "title": "Change statuses",
+      "hint": "Of any order; a driver moves their own without it"
+    },
+    "orders:cancel": {
+      "title": "Cancel orders",
+      "hint": "Cancelling cannot be undone"
+    }
+  },
+  "map": {
+    "title": "Map",
+    "description": "Transport routes, except cancelled ones",
+    "routes": "Routes",
+    "note": "Lines show direction, not the road. Dashed: no driver yet.",
+    "withoutPoints": "Not on the map (city typed by hand): {count}.",
+    "emptyTitle": "No routes",
+    "emptyDescription": "They appear once orders have cities picked from suggestions."
+  },
+  "dashboard": {
+    "title": "Overview",
+    "description": "What is happening with your transports",
+    "editHint": "Drag widgets by the handle, hide the ones you don't need.",
+    "arrange": "Customize",
+    "done": "Done",
+    "reset": "Reset",
+    "move": "Move: {title}",
+    "hide": "Hide: {title}",
+    "show": "Show: {title}",
+    "hidden": "Hidden widgets",
+    "allHidden": "All widgets are hidden. Press “Customize” to bring them back.",
+    "instructions": "Press space to pick up a widget. Move with arrow keys, space drops it, Escape cancels.",
+    "picked": "Picked up {title}",
+    "over": "{title}: position {position}",
+    "dropped": "{title} dropped at position {position}",
+    "returned": "{title} returned to its place",
+    "summary": "Statuses",
+    "unassigned": "Waiting for a driver",
+    "drivers": "Drivers",
+    "map": "Map",
+    "recent": "Latest orders",
+    "revenue": "Order totals",
+    "noUnassigned": "Every new order has been handled.",
+    "noDrivers": "No drivers yet.",
+    "noOrders": "No orders yet.",
+    "noRevenue": "No amounts yet.",
+    "revenueNote": "Cancelled excluded, each currency separately.",
+    "activeTrips": "active trips: {count}"
   }
 }

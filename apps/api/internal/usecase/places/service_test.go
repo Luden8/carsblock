@@ -10,6 +10,8 @@ import (
 
 type spy struct{ queries []string }
 
+func (s *spy) ByID(string) (place.Place, bool) { return place.Place{}, false }
+
 func (s *spy) Search(query, _ string, _ int) []place.Place {
 	s.queries = append(s.queries, query)
 	return []place.Place{{ID: "1"}}

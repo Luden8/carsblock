@@ -3,11 +3,11 @@ import type { BadgeTone } from "@carsblock/ui";
 
 // Подписи статусов лежат в переводах: status.<код>.
 export const statusTones: Record<OrderStatus, BadgeTone> = {
-  new: "info",
-  assigned: "violet",
-  in_transit: "warning",
-  delivered: "success",
-  cancelled: "neutral",
+  new: "outline",
+  assigned: "neutral",
+  in_transit: "info",
+  delivered: "plain",
+  cancelled: "danger",
 };
 
 export const orderStatuses = Object.keys(statusTones) as OrderStatus[];

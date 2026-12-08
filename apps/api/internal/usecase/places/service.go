@@ -12,6 +12,7 @@ import (
 type Index interface {
 	// Search names results in lang ("ru", "ky" or "en"), Russian when unknown.
 	Search(query, lang string, limit int) []place.Place
+	ByID(id string) (place.Place, bool)
 }
 
 const (
@@ -31,3 +32,6 @@ func (s *Service) Search(query, lang string) []place.Place {
 	}
 	return s.index.Search(query, lang, limit)
 }
+
+// Find returns the place behind an id stored with an order.
+func (s *Service) Find(id string) (place.Place, bool) { return s.index.ByID(id) }
