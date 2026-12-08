@@ -1,15 +1,18 @@
 import type { Budget } from "@carsblock/contracts";
 import { Badge, cn } from "@carsblock/ui";
 import { useLocale, useTranslations } from "next-intl";
+import { RoutePath } from "@/entities/budget";
 import { formatLocales, type Locale } from "@/shared/i18n";
 import { formatMoney } from "@/shared/lib";
 
 export function BudgetSummary({ budget }: { budget: Budget }) {
   const t = useTranslations("budget");
+  const common = useTranslations("planner");
   const locale = useLocale() as Locale;
   const { forecast, lines, dutyByUs, saved } = budget;
   const money = (value: Budget["forecast"]["price"]) => formatMoney(value, locale);
   const { duty } = forecast;
+  const days = lines.reduce((sum, line) => sum + (line.days ?? 0), 0);
 
   const explanation = () => {
     if (duty.status === "manual") return t("dutyManual");
@@ -46,6 +49,13 @@ export function BudgetSummary({ budget }: { budget: Budget }) {
           <span className="font-semibold tabular-nums">{money(forecast.clientExtra)}</span>
         </p>
       ) : null}
+      {days > 0 ? (
+        <p className="text-sm">
+          <span className="text-muted">{t("routeDays")}: </span>
+          <span className="font-semibold">{common("daysValue", { days })}</span>
+        </p>
+      ) : null}
+      <RoutePath lines={lines} />
       {!saved && lines.length > 0 ? <p className="text-sm text-muted">{t("fromTariff")}</p> : null}
 
       <ul aria-label={t("expenses")} className="flex flex-col divide-y divide-border">

@@ -13,6 +13,7 @@ const owner = {
     "orders:assign",
     "orders:status",
     "orders:cancel",
+    "budget:manage",
     "members:manage",
   ] as const,
 };

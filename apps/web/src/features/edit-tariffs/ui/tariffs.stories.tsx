@@ -15,6 +15,7 @@ const meta = {
     tariff: {
       from: "AE",
       to: "KG",
+      name: "",
       lines: [
         { kind: "freight", title: "Перевозка автовозом", amount: { amountMinor: 90_000, currency: "USD" }, byClient: false },
         { kind: "customs", title: "Брокер и СВХ", amount: { amountMinor: 2_500_000, currency: "KGS" }, byClient: true },

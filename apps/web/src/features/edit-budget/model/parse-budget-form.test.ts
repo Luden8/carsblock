@@ -67,3 +67,20 @@ describe("parseBudgetForm", () => {
     expect(result).toEqual({ ok: false, invalid: ["value", "engineCc", "year", "line.a.title", "line.a.amount", "line.a.currency"] });
   });
 });
+
+describe("участки пути", () => {
+  it("сохраняют способ, страну и дни", () => {
+    const result = parseBudgetForm(
+      form([...line, ["line.a.mode", "ferry"], ["line.a.country", "KZ"], ["line.a.days", "4"]]),
+      "ru",
+    );
+
+    expect(result.ok && result.plan.lines[0]).toMatchObject({ mode: "ferry", country: "KZ", days: 4 });
+  });
+
+  it("не принимают дробные и слишком большие дни", () => {
+    for (const days of ["1,5", "400", "-1"]) {
+      expect(parseBudgetForm(form([...line, ["line.a.days", days]]), "ru")).toEqual({ ok: false, invalid: ["line.a.days"] });
+    }
+  });
+});

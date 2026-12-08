@@ -114,6 +114,7 @@ func TestRouteAccessMatrix(t *testing.T) {
 		{"POST", "/api/v1/roles/driver", `{"permissions":[]}`, [4]int{401, 403, 403, 200}},
 		{"GET", "/api/v1/orders/{order}/budget", "", [4]int{401, 403, 200, 200}},
 		{"POST", "/api/v1/orders/{order}/budget", `{"vehicle":{},"lines":[],"dutyByUs":false}`, [4]int{401, 403, 200, 200}},
+		{"GET", "/api/v1/planner?from=AE&to=KG", "", [4]int{401, 403, 200, 200}},
 		{"GET", "/api/v1/tariffs", "", [4]int{401, 403, 403, 200}},
 		{"POST", "/api/v1/tariffs", `{"from":"AE","to":"KG","lines":[]}`, [4]int{401, 403, 403, 204}},
 		{"POST", "/api/v1/rates", `{"rates":{"KGS":1,"USD":90,"EUR":100,"KZT":0.2,"RUB":1.1,"AED":24}}`, [4]int{401, 403, 403, 204}},

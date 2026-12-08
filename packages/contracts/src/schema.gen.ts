@@ -361,6 +361,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/planner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Сравнить варианты маршрута между странами, без заявки */
+        get: operations["planRoute"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tariffs": {
         parameters: {
             query?: never;
@@ -371,7 +388,7 @@ export interface paths {
         /** Тарифы по направлениям и курсы (только владелец) */
         get: operations["getTariffs"];
         put?: never;
-        /** Заменить тариф направления. Пустой список статей удаляет его */
+        /** Заменить вариант с тем же направлением и названием. Пустой список статей удаляет его */
         post: operations["saveTariff"];
         delete?: never;
         options?: never;
@@ -529,12 +546,34 @@ export interface components {
         };
         /** @enum {string} */
         BudgetKind: "freight" | "border" | "transit" | "customs" | "other";
+        /** @enum {string} */
+        TransportMode: "truck" | "ferry" | "sea" | "rail" | "drive";
+        /** @description Вариант маршрута для сравнения, без пошлины */
+        RouteOption: {
+            /** @description Пусто у единственного безымянного */
+            name: string;
+            lines: components["schemas"]["BudgetLine"][];
+            days: number;
+            costs: components["schemas"]["BudgetMoney"];
+            clientExtra: components["schemas"]["BudgetMoney"];
+            /** @description Нет */
+            margin?: components["schemas"]["BudgetMoney"];
+            cheapest: boolean;
+            fastest: boolean;
+            /** @description Бюджет заявки состоит ровно из этих статей */
+            selected: boolean;
+        };
         BudgetLine: {
             kind: components["schemas"]["BudgetKind"];
             title: string;
             amount: components["schemas"]["BudgetMoney"];
             /** @description Платит клиент сверху */
             byClient: boolean;
+            /** @description Есть у участков пути */
+            mode?: components["schemas"]["TransportMode"];
+            /** @description ISO 3166-1 alpha-2 участка */
+            country?: string;
+            days?: number;
         };
         BudgetVehicle: {
             value?: components["schemas"]["BudgetMoney"];
@@ -573,6 +612,7 @@ export interface components {
             warnings: components["schemas"]["BudgetWarning"][];
         };
         Budget: components["schemas"]["BudgetPlan"] & {
+            options: components["schemas"]["RouteOption"][];
             saved: boolean;
             route: {
                 /** @description ISO 3166-1 alpha-2 */
@@ -585,6 +625,8 @@ export interface components {
             /** @description ISO 3166-1 alpha-2 */
             from: string;
             to: string;
+            /** @description Различает варианты одного направления */
+            name: string;
             lines: components["schemas"]["BudgetLine"][];
         };
         /** @description Сколько сомов стоит одна единица валюты */
@@ -1121,6 +1163,35 @@ export interface operations {
             };
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    planRoute: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                amountMinor?: number;
+                currency?: components["schemas"]["BudgetCurrency"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Варианты, дешёвые сверху */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["RouteOption"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
             422: components["responses"]["Error"];
         };
     };

@@ -97,3 +97,27 @@ func TestWhoMaySeeAndChange(t *testing.T) {
 		t.Errorf("logist rates: %v", err)
 	}
 }
+
+func TestSeveralVariantsStartTheBudgetFromTheCheapest(t *testing.T) {
+	ctx := context.Background()
+	service, id := setup(t)
+	dear := []budget.Line{{Kind: budget.Freight, Title: "Дорого", Amount: order.Money{AmountMinor: 200_000, Currency: "USD"}}}
+	_ = service.SaveTariff(ctx, owner, budget.Tariff{From: "AE", To: "KG", Name: "А", Lines: dear})
+	_ = service.SaveTariff(ctx, owner, budget.Tariff{From: "AE", To: "KG", Name: "Б", Lines: freight})
+
+	got, err := service.Budget(ctx, logist, id)
+
+	if err != nil || len(got.Options) != 2 || got.Options[0].Name != "Б" || got.Plan.Lines[0].Title != "Автовоз" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	planned, err := service.Compare(ctx, logist, budget.Route{From: "AE", To: "KG"}, order.Money{Currency: "USD"})
+	if err != nil || len(planned) != 2 {
+		t.Fatalf("%+v %v", planned, err)
+	}
+	if _, err := service.Compare(ctx, driver, budget.Route{From: "AE", To: "KG"}, order.Money{Currency: "USD"}); !errors.Is(err, access.ErrForbidden) {
+		t.Errorf("driver: %v", err)
+	}
+	if theirs, _ := service.Compare(ctx, alien, budget.Route{From: "AE", To: "KG"}, order.Money{Currency: "USD"}); len(theirs) != 0 {
+		t.Errorf("another company: %+v", theirs)
+	}
+}

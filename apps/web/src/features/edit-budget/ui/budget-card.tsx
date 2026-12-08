@@ -3,7 +3,7 @@
 import type { Budget } from "@carsblock/contracts";
 import { Alert, Button, Card, MoneyField, SelectField, TextField, ToggleChip } from "@carsblock/ui";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useState, useTransition, type FormEvent } from "react";
+import { startTransition as animate, useId, useState, useTransition, type FormEvent } from "react";
 import { budgetCurrencies, LineFields } from "@/entities/budget";
 import { formatLocales, type Locale } from "@/shared/i18n";
 import { toAmountInput } from "@/shared/lib";
@@ -24,8 +24,10 @@ export function BudgetCard({ budget, action, initiallyEditing = false }: Props) 
   const [pending, startTransition] = useTransition();
 
   const open = (value: boolean) => {
-    setState({});
-    setEditing(value);
+    animate(() => {
+      setState({});
+      setEditing(value);
+    });
   };
   // Не <form action>: React очистил бы поля и при ошибке.
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -34,7 +36,8 @@ export function BudgetCard({ budget, action, initiallyEditing = false }: Props) 
     startTransition(async () => {
       const result = await action(data);
       setState(result);
-      if (result.saved) setEditing(false);
+      // После await React уже не считает обновление переходом.
+      if (result.saved) animate(() => setEditing(false));
     });
   };
 

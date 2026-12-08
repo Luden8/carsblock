@@ -13,12 +13,12 @@ import (
 type Budgets struct {
 	mu      sync.RWMutex
 	plans   map[[2]string]budget.Plan   // tenant, order
-	tariffs map[[3]string]budget.Tariff // tenant, from, to
+	tariffs map[[4]string]budget.Tariff // tenant, from, to, name
 	rates   map[string]budget.Rates
 }
 
 func NewBudgets() *Budgets {
-	return &Budgets{plans: map[[2]string]budget.Plan{}, tariffs: map[[3]string]budget.Tariff{}, rates: map[string]budget.Rates{}}
+	return &Budgets{plans: map[[2]string]budget.Plan{}, tariffs: map[[4]string]budget.Tariff{}, rates: map[string]budget.Rates{}}
 }
 
 // copied keeps callers from changing what is stored.
@@ -58,7 +58,9 @@ func (b *Budgets) Tariffs(_ context.Context, tenantID string) ([]budget.Tariff, 
 			result = append(result, tariff)
 		}
 	}
-	slices.SortFunc(result, func(x, y budget.Tariff) int { return cmp.Or(cmp.Compare(x.From, y.From), cmp.Compare(x.To, y.To)) })
+	slices.SortFunc(result, func(x, y budget.Tariff) int {
+		return cmp.Or(cmp.Compare(x.From, y.From), cmp.Compare(x.To, y.To), cmp.Compare(x.Name, y.Name))
+	})
 	return result, nil
 }
 
@@ -66,14 +68,14 @@ func (b *Budgets) SaveTariff(_ context.Context, tenantID string, tariff budget.T
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	tariff.Lines = slices.Clone(tariff.Lines)
-	b.tariffs[[3]string{tenantID, tariff.From, tariff.To}] = tariff
+	b.tariffs[[4]string{tenantID, tariff.From, tariff.To, tariff.Name}] = tariff
 	return nil
 }
 
-func (b *Budgets) DeleteTariff(_ context.Context, tenantID, from, to string) error {
+func (b *Budgets) DeleteTariff(_ context.Context, tenantID, from, to, name string) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	delete(b.tariffs, [3]string{tenantID, from, to})
+	delete(b.tariffs, [4]string{tenantID, from, to, name})
 	return nil
 }
 

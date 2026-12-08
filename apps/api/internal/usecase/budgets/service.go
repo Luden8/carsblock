@@ -16,11 +16,11 @@ type Repository interface {
 	// Plan reports false until somebody saves one.
 	Plan(ctx context.Context, tenantID, orderID string) (budget.Plan, bool, error)
 	SavePlan(ctx context.Context, tenantID, orderID string, plan budget.Plan) error
-	// Tariffs is ordered by countries.
+	// Tariffs is ordered by countries, then by name.
 	Tariffs(ctx context.Context, tenantID string) ([]budget.Tariff, error)
-	// SaveTariff replaces the tariff of the same two countries.
+	// SaveTariff replaces the tariff of the same two countries and name.
 	SaveTariff(ctx context.Context, tenantID string, tariff budget.Tariff) error
-	DeleteTariff(ctx context.Context, tenantID, from, to string) error
+	DeleteTariff(ctx context.Context, tenantID, from, to, name string) error
 	// Rates reports false until the company sets its own.
 	Rates(ctx context.Context, tenantID string) (budget.Rates, bool, error)
 	SaveRates(ctx context.Context, tenantID string, rates budget.Rates) error
@@ -48,10 +48,12 @@ func NewService(repo Repository, orders Orders, places Places, now func() time.T
 
 type View struct {
 	Plan budget.Plan
-	// Saved is false while the lines still come from the tariff.
+	// Saved is false while the lines still come from a tariff.
 	Saved    bool
 	Route    budget.Route
 	Forecast budget.Forecast
+	// Options are the company's variants for this route, cheapest first.
+	Options []budget.Option
 }
 
 type Settings struct {
@@ -66,27 +68,54 @@ func (s *Service) Budget(ctx context.Context, actor access.Actor, orderID string
 		return View{}, err
 	}
 	route := budget.Route{From: s.country(o.OriginPlaceID), To: s.country(o.DestinationPlaceID)}
+	rates, _, err := s.rates(ctx, actor.CompanyID)
+	if err != nil {
+		return View{}, err
+	}
+	options, err := s.options(ctx, actor.CompanyID, route, o.Price, rates)
+	if err != nil {
+		return View{}, err
+	}
 	plan, saved, err := s.repo.Plan(ctx, actor.CompanyID, o.ID)
 	if err != nil {
 		return View{}, err
 	}
 	if !saved {
-		tariffs, err := s.repo.Tariffs(ctx, actor.CompanyID)
-		if err != nil {
-			return View{}, err
-		}
 		plan = budget.Plan{Lines: []budget.Line{}}
-		for _, tariff := range tariffs {
-			if tariff.From == route.From && tariff.To == route.To {
-				plan.Lines = tariff.Lines
-			}
+		if len(options) > 0 {
+			plan.Lines = options[0].Lines
 		}
+	}
+	return View{
+		Plan: plan, Saved: saved, Route: route, Options: options,
+		Forecast: budget.Estimate(plan, o.Price, route, rates, s.now()),
+	}, nil
+}
+
+// Compare prices the variants of a route before there is an order.
+func (s *Service) Compare(ctx context.Context, actor access.Actor, route budget.Route, price budget.Money) ([]budget.Option, error) {
+	if !actor.Can(access.ManageBudgets) {
+		return nil, access.ErrForbidden
 	}
 	rates, _, err := s.rates(ctx, actor.CompanyID)
 	if err != nil {
-		return View{}, err
+		return nil, err
 	}
-	return View{Plan: plan, Saved: saved, Route: route, Forecast: budget.Estimate(plan, o.Price, route, rates, s.now())}, nil
+	return s.options(ctx, actor.CompanyID, route, price, rates)
+}
+
+func (s *Service) options(ctx context.Context, tenantID string, route budget.Route, price budget.Money, rates budget.Rates) ([]budget.Option, error) {
+	tariffs, err := s.repo.Tariffs(ctx, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	variants := []budget.Tariff{}
+	for _, tariff := range tariffs {
+		if tariff.From == route.From && tariff.To == route.To {
+			variants = append(variants, tariff)
+		}
+	}
+	return budget.Compare(variants, price, rates), nil
 }
 
 func (s *Service) Save(ctx context.Context, actor access.Actor, orderID string, plan budget.Plan) (View, error) {
@@ -127,7 +156,7 @@ func (s *Service) SaveTariff(ctx context.Context, actor access.Actor, tariff bud
 		return err
 	}
 	if len(tariff.Lines) == 0 {
-		return s.repo.DeleteTariff(ctx, actor.CompanyID, tariff.From, tariff.To)
+		return s.repo.DeleteTariff(ctx, actor.CompanyID, tariff.From, tariff.To, tariff.Name)
 	}
 	return s.repo.SaveTariff(ctx, actor.CompanyID, tariff)
 }

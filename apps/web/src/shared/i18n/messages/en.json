@@ -11,7 +11,8 @@
     "newOrder": "New order",
     "team": "Team",
     "dashboard": "Overview",
-    "map": "Map"
+    "map": "Map",
+    "planner": "Routes"
   },
   "orders": {
     "title": "Orders",
@@ -310,13 +311,26 @@
       "fees_not_included": "Recycling, customs and registration fees are not included. Add them as lines."
     },
     "disclaimer": "A forecast using EAEU rates for private individuals, not a customs assessment.",
-    "dutyOverridePlaceholder": "Auto"
+    "dutyOverridePlaceholder": "Auto",
+    "mode": "Transport mode",
+    "notLeg": "No leg",
+    "country": "Leg country",
+    "daysLabel": "Days",
+    "routeDays": "Route duration",
+    "modes": {
+      "truck": "Car carrier",
+      "ferry": "Ferry",
+      "sea": "By sea",
+      "rail": "Rail",
+      "drive": "Driven"
+    },
+    "daysUnit": "d"
   },
   "tariffs": {
     "title": "Tariffs and rates",
-    "description": "A tariff fills the order budget by the countries of origin and destination.",
+    "description": "Add several variants per direction and the planner will compare them.",
     "new": "New tariff",
-    "newHint": "A tariff for the same direction is replaced.",
+    "newHint": "A variant with the same direction and name is replaced.",
     "choose": "Choose a country",
     "save": "Save tariff",
     "edit": "Edit tariff",
@@ -326,7 +340,9 @@
     "ratesTitle": "Rates: som per unit",
     "ratesDefault": "These are the National Bank of Kyrgyzstan rates for 05.12.2026. They do not update by themselves.",
     "saveRates": "Save rates",
-    "saved": "Saved"
+    "saved": "Saved",
+    "name": "Variant name",
+    "namePlaceholder": "Ferry across the Caspian"
   },
   "countries": {
     "AE": "UAE",
@@ -351,5 +367,24 @@
     "TR": "Turkey",
     "US": "USA",
     "UZ": "Uzbekistan"
+  },
+  "planner": {
+    "title": "Route planner",
+    "description": "Compare which countries and transport modes pay off.",
+    "options": "Route variants",
+    "unnamed": "Main variant",
+    "costs": "Costs",
+    "days": "Duration",
+    "daysValue": "{days} d",
+    "cheapest": "Cheapest",
+    "fastest": "Fastest",
+    "selected": "In budget",
+    "apply": "Use in budget",
+    "applyHint": "The chosen variant replaces the budget lines. The duty does not depend on the route.",
+    "compare": "Compare",
+    "hint": "Without duty: it depends on the car and is the same for every variant. Visas, permits and closed crossings are not checked.",
+    "emptyTitle": "No variants for this direction",
+    "emptyDescription": "Variants are added in the company tariffs.",
+    "toTariffs": "Open tariffs"
   }
 }
