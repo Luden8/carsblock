@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/carsblock/api/internal/domain/order"
+	"github.com/carsblock/api/internal/usecase/orders"
 )
 
 type Orders struct {
@@ -35,12 +36,12 @@ func (r *Orders) Get(_ context.Context, tenantID, id string) (order.Order, error
 	return order.Order{}, order.ErrNotFound
 }
 
-func (r *Orders) List(_ context.Context, tenantID string, status order.Status) ([]order.Order, error) {
+func (r *Orders) List(_ context.Context, tenantID string, filter orders.Filter) ([]order.Order, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	result := []order.Order{}
 	for _, o := range r.byTenant[tenantID] {
-		if status == "" || o.Status == status {
+		if (filter.Status == "" || o.Status == filter.Status) && (filter.DriverID == "" || o.DriverID == filter.DriverID) {
 			result = append(result, o)
 		}
 	}
@@ -59,6 +60,19 @@ func (r *Orders) UpdateStatus(_ context.Context, tenantID, id string, from, to o
 	for i, o := range r.byTenant[tenantID] {
 		if o.ID == id && o.Status == from {
 			r.byTenant[tenantID][i].Status = to
+			return nil
+		}
+	}
+	return order.ErrConflict
+}
+
+func (r *Orders) Assign(_ context.Context, tenantID, id string, from order.Status, driverID, driverName string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, o := range r.byTenant[tenantID] {
+		if o.ID == id && o.Status == from {
+			stored := &r.byTenant[tenantID][i]
+			stored.Status, stored.DriverID, stored.DriverName = order.StatusAssigned, driverID, driverName
 			return nil
 		}
 	}

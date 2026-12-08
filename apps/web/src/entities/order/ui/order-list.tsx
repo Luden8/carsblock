@@ -21,9 +21,11 @@ function Direction({ from, to }: { from: string; to: string }) {
 }
 
 /** Телефон — карточки, от lg — таблица. */
-export function OrderList({ orders }: { orders: Order[] }) {
+export function OrderList({ orders, showDriver = true }: { orders: Order[]; showDriver?: boolean }) {
   const t = useTranslations("fields");
   const locale = useLocale();
+  // Водителю API не отдаёт цены: колонку не показываем вовсе.
+  const withPrice = orders.some((order) => order.price);
   return (
     <>
       <ul className="flex flex-col gap-3 lg:hidden">
@@ -41,9 +43,16 @@ export function OrderList({ orders }: { orders: Order[] }) {
               <p className="mt-0.5 text-sm break-words">
                 <Direction from={order.origin} to={order.destination} />
               </p>
+              {showDriver && order.driver ? (
+                <p className="mt-1 truncate text-sm text-muted">
+                  {t("driver")}: {order.driver.name}
+                </p>
+              ) : null}
               <div className="mt-3 flex items-end justify-between gap-3 text-sm">
                 <span className="min-w-0 truncate text-muted">{order.clientName}</span>
-                <span className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(order.price, locale)}</span>
+                {order.price ? (
+                  <span className="font-semibold whitespace-nowrap tabular-nums">{formatMoney(order.price, locale)}</span>
+                ) : null}
               </div>
             </Link>
           </li>
@@ -59,9 +68,11 @@ export function OrderList({ orders }: { orders: Order[] }) {
                   {t(column)}
                 </th>
               ))}
-              <th scope="col" className="px-4 py-2.5 text-end font-semibold">
-                {t("price")}
-              </th>
+              {withPrice ? (
+                <th scope="col" className="px-4 py-2.5 text-end font-semibold">
+                  {t("price")}
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -79,11 +90,14 @@ export function OrderList({ orders }: { orders: Order[] }) {
                 <td className="px-4 py-3 text-muted">{order.clientName}</td>
                 <td className="px-4 py-3">
                   <OrderStatusBadge status={order.status} />
+                  {showDriver && order.driver ? <p className="mt-1 text-xs text-muted">{order.driver.name}</p> : null}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-muted">{formatDate(order.createdAt, locale)}</td>
-                <td className="px-4 py-3 text-end font-semibold whitespace-nowrap tabular-nums">
-                  {formatMoney(order.price, locale)}
-                </td>
+                {withPrice ? (
+                  <td className="px-4 py-3 text-end font-semibold whitespace-nowrap tabular-nums">
+                    {order.price ? formatMoney(order.price, locale) : "—"}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>

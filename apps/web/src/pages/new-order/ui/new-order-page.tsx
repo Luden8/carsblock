@@ -1,9 +1,11 @@
 import { PageHeader } from "@carsblock/ui";
-import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { createOrderAction, CreateOrderForm } from "@/features/create-order";
+import { requireSession } from "@/shared/api";
 
-export function NewOrderPage() {
-  const t = useTranslations("nav");
+export async function NewOrderPage() {
+  await requireSession("orders:create");
+  const t = await getTranslations("nav");
   return (
     <>
       <PageHeader title={t("newOrder")} />

@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/carsblock/api/internal/domain/order"
+	"github.com/carsblock/api/internal/usecase/orders"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,13 +17,14 @@ type Orders struct{ pool *pgxpool.Pool }
 func NewOrders(pool *pgxpool.Pool) *Orders { return &Orders{pool: pool} }
 
 const columns = `tenant_id::text, id::text, number, client_name, vehicle, vin, origin, destination,
-	amount_minor, currency, status, created_at, origin_place_id, destination_place_id`
+	amount_minor, currency, status, created_at, origin_place_id, destination_place_id,
+	coalesce(driver_id::text, ''), driver_name`
 
 func scan(row pgx.Row) (order.Order, error) {
 	var o order.Order
 	err := row.Scan(&o.TenantID, &o.ID, &o.Number, &o.ClientName, &o.Vehicle, &o.VIN, &o.Origin, &o.Destination,
 		&o.Price.AmountMinor, &o.Price.Currency, &o.Status, &o.CreatedAt,
-		&o.OriginPlaceID, &o.DestinationPlaceID)
+		&o.OriginPlaceID, &o.DestinationPlaceID, &o.DriverID, &o.DriverName)
 	o.CreatedAt = o.CreatedAt.UTC()
 	return o, err
 }
@@ -60,10 +62,10 @@ func (r *Orders) Get(ctx context.Context, tenantID, id string) (order.Order, err
 	return o, err
 }
 
-func (r *Orders) List(ctx context.Context, tenantID string, status order.Status) ([]order.Order, error) {
+func (r *Orders) List(ctx context.Context, tenantID string, filter orders.Filter) ([]order.Order, error) {
 	rows, err := r.pool.Query(ctx, `SELECT `+columns+` FROM orders
-		WHERE tenant_id = $1 AND ($2 = '' OR status = $2)
-		ORDER BY created_at DESC, number DESC`, tenantID, string(status))
+		WHERE tenant_id = $1 AND ($2 = '' OR status = $2) AND ($3 = '' OR driver_id::text = $3)
+		ORDER BY created_at DESC, number DESC`, tenantID, string(filter.Status), filter.DriverID)
 	if err != nil {
 		return nil, err
 	}
@@ -82,6 +84,18 @@ func (r *Orders) List(ctx context.Context, tenantID string, status order.Status)
 func (r *Orders) UpdateStatus(ctx context.Context, tenantID, id string, from, to order.Status) error {
 	tag, err := r.pool.Exec(ctx, `UPDATE orders SET status = $4 WHERE tenant_id = $1 AND id = $2 AND status = $3`,
 		tenantID, id, from, to)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return order.ErrConflict
+	}
+	return nil
+}
+
+func (r *Orders) Assign(ctx context.Context, tenantID, id string, from order.Status, driverID, driverName string) error {
+	tag, err := r.pool.Exec(ctx, `UPDATE orders SET status = 'assigned', driver_id = $4, driver_name = $5
+		WHERE tenant_id = $1 AND id = $2 AND status = $3`, tenantID, id, from, driverID, driverName)
 	if err != nil {
 		return err
 	}

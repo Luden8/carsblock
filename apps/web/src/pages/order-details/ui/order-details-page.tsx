@@ -3,24 +3,31 @@ import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderProgress, OrderStatusBadge, orderTitle } from "@/entities/order";
-import { getOrder } from "@/shared/api";
+import { assignDriverAction, AssignDriverForm } from "@/features/assign-driver";
+import { getOrder, listDrivers, requireSession } from "@/shared/api";
 import { changeStatusAction, StatusActions } from "@/features/change-order-status";
 import { routes } from "@/shared/config";
 import { formatDate, formatMoney } from "@/shared/lib";
 
 export async function OrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireSession();
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) notFound();
 
-  const [t, locale] = await Promise.all([getTranslations(), getLocale()]);
+  const [t, locale, drivers] = await Promise.all([
+    getTranslations(),
+    getLocale(),
+    order.canAssignDriver ? listDrivers() : [],
+  ]);
   const facts = [
     ["client", order.clientName],
     ["vehicle", order.vehicle],
     ["vin", order.vin || t("fields.notSpecified")],
     ["origin", order.origin],
     ["destination", order.destination],
-    ["price", formatMoney(order.price, locale)],
+    ["driver", order.driver?.name ?? t("fields.notAssigned")],
+    ...(order.price ? [["price", formatMoney(order.price, locale)] as const] : []),
     ["created", formatDate(order.createdAt, locale)],
   ] as const;
 
@@ -32,6 +39,9 @@ export async function OrderDetailsPage({ params }: { params: Promise<{ id: strin
       <PageHeader title={t("details.title", { number: orderTitle(order) })} actions={<OrderStatusBadge status={order.status} />} />
       <Card className="flex flex-col gap-5">
         <OrderProgress status={order.status} />
+        {order.canAssignDriver ? (
+          <AssignDriverForm drivers={drivers} current={order.driver?.id} action={assignDriverAction.bind(null, order.id)} />
+        ) : null}
         <StatusActions allowed={order.allowedTransitions} action={changeStatusAction.bind(null, order.id)} />
       </Card>
       <Card>

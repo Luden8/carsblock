@@ -58,14 +58,14 @@ func Run(t *testing.T, newRepo func(t *testing.T) orders.Repository) {
 		fresh, _ := repo.Create(ctx, make(a, base.Add(time.Hour)))
 		repo.Create(ctx, make(b, base))
 
-		all, err := repo.List(ctx, a, "")
+		all, err := repo.List(ctx, a, orders.Filter{})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if len(all) != 2 || all[0].ID != fresh.ID || all[1].ID != old.ID {
 			t.Fatalf("unexpected list: %+v", all)
 		}
-		delivered, _ := repo.List(ctx, a, order.StatusDelivered)
+		delivered, _ := repo.List(ctx, a, orders.Filter{Status: order.StatusDelivered})
 		if delivered == nil || len(delivered) != 0 {
 			t.Errorf("want empty non-nil slice, got %#v", delivered)
 		}
@@ -96,6 +96,28 @@ func Run(t *testing.T, newRepo func(t *testing.T) orders.Repository) {
 		err := repo.UpdateStatus(ctx, a, saved.ID, order.StatusNew, order.StatusCancelled)
 		if !errors.Is(err, order.ErrConflict) {
 			t.Errorf("want ErrConflict, got %v", err)
+		}
+	})
+
+	t.Run("assigns a driver and filters by driver", func(t *testing.T) {
+		repo, a, driver := newRepo(t), uuid.NewString(), uuid.NewString()
+		mine, _ := repo.Create(ctx, make(a, base))
+		repo.Create(ctx, make(a, base))
+
+		err := repo.Assign(ctx, uuid.NewString(), mine.ID, order.StatusNew, driver, "Нурлан")
+		if !errors.Is(err, order.ErrConflict) {
+			t.Errorf("another tenant: %v", err)
+		}
+		if err := repo.Assign(ctx, a, mine.ID, order.StatusNew, driver, "Нурлан"); err != nil {
+			t.Fatal(err)
+		}
+		if err := repo.Assign(ctx, a, mine.ID, order.StatusNew, driver, "Нурлан"); !errors.Is(err, order.ErrConflict) {
+			t.Errorf("stale status: %v", err)
+		}
+		list, err := repo.List(ctx, a, orders.Filter{DriverID: driver})
+		if err != nil || len(list) != 1 || list[0].ID != mine.ID || list[0].DriverName != "Нурлан" ||
+			list[0].Status != order.StatusAssigned {
+			t.Errorf("%+v %v", list, err)
 		}
 	})
 

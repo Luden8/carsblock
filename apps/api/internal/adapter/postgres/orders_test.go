@@ -7,11 +7,13 @@ import (
 
 	"github.com/carsblock/api/internal/adapter/postgres"
 	"github.com/carsblock/api/internal/adapter/repotest"
+	"github.com/carsblock/api/internal/usecase/accounts"
 	"github.com/carsblock/api/internal/usecase/orders"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func TestOrdersContract(t *testing.T) {
+func connect(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL is not set")
@@ -25,6 +27,16 @@ func TestOrdersContract(t *testing.T) {
 	if err := postgres.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	// Every case uses fresh tenant ids, so the database is not truncated.
+	return pool
+}
+
+// Every case uses fresh ids, so the database is not truncated.
+func TestOrdersContract(t *testing.T) {
+	pool := connect(t)
 	repotest.Run(t, func(*testing.T) orders.Repository { return postgres.NewOrders(pool) })
+}
+
+func TestAccountsContract(t *testing.T) {
+	pool := connect(t)
+	repotest.RunAccounts(t, func(*testing.T) accounts.Store { return postgres.NewAccounts(pool) })
 }

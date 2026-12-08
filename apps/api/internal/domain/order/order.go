@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/carsblock/api/internal/domain/access"
 )
 
 var (
@@ -72,6 +74,28 @@ type Order struct {
 	Draft
 	Status    Status
 	CreatedAt time.Time
+	// Empty until a driver is assigned. The name is kept as it was at assignment.
+	DriverID   string
+	DriverName string
+}
+
+// AssignableBy tells whether the actor may choose or replace the driver now.
+func (o Order) AssignableBy(a access.Actor) bool {
+	return a.Can(access.AssignDrivers) && (o.Status == StatusNew || o.Status == StatusAssigned)
+}
+
+// TransitionsFor lists the status changes this actor may make. "assigned" is never
+// listed: it only happens by assigning a driver.
+func (o Order) TransitionsFor(a access.Actor) []Status {
+	allowed := []Status{}
+	for _, to := range o.Status.Next() {
+		office := a.Can(access.AssignDrivers) && to != StatusAssigned
+		own := a.Role == access.Driver && o.DriverID == a.UserID && (to == StatusInTransit || to == StatusDelivered)
+		if office || own {
+			allowed = append(allowed, to)
+		}
+	}
+	return allowed
 }
 
 // Validation codes. Clients translate them, the domain speaks no human language.

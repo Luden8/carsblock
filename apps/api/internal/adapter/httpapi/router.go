@@ -6,47 +6,27 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
+	"github.com/carsblock/api/internal/domain/access"
 	"github.com/carsblock/api/internal/domain/order"
+	"github.com/carsblock/api/internal/usecase/accounts"
 	"github.com/carsblock/api/internal/usecase/orders"
 	"github.com/carsblock/api/internal/usecase/places"
 )
 
 const maxBody = 64 << 10
 
+type Services struct {
+	Orders   *orders.Service
+	Accounts *accounts.Service
+	Places   *places.Service
+}
+
 type handler struct {
-	orders  *orders.Service
-	places  *places.Service
-	tenants TenantResolver
-	log     *slog.Logger
-}
-
-type money struct {
-	AmountMinor int64  `json:"amountMinor"`
-	Currency    string `json:"currency"`
-}
-
-type newOrder struct {
-	ClientName  string `json:"clientName"`
-	Vehicle     string `json:"vehicle"`
-	VIN         string `json:"vin,omitempty"`
-	Origin      string `json:"origin"`
-	Destination string `json:"destination"`
-
-	OriginPlaceID      string `json:"originPlaceId,omitempty"`
-	DestinationPlaceID string `json:"destinationPlaceId,omitempty"`
-
-	Price money `json:"price"`
-}
-
-type orderView struct {
-	ID     string `json:"id"`
-	Number int64  `json:"number"`
-	newOrder
-	Status             order.Status   `json:"status"`
-	AllowedTransitions []order.Status `json:"allowedTransitions"`
-	CreatedAt          time.Time      `json:"createdAt"`
+	Services
+	log *slog.Logger
 }
 
 type apiError struct {
@@ -55,143 +35,99 @@ type apiError struct {
 	Fields  map[string]string `json:"fields,omitempty"`
 }
 
-func view(o order.Order) orderView {
-	return orderView{
-		ID:     o.ID,
-		Number: o.Number,
-		newOrder: newOrder{
-			ClientName: o.ClientName, Vehicle: o.Vehicle, VIN: o.VIN, Origin: o.Origin, Destination: o.Destination,
-			OriginPlaceID: o.OriginPlaceID, DestinationPlaceID: o.DestinationPlaceID,
-			Price: money{AmountMinor: o.Price.AmountMinor, Currency: o.Price.Currency},
-		},
-		Status:             o.Status,
-		AllowedTransitions: o.Status.Next(),
-		CreatedAt:          o.CreatedAt,
-	}
-}
-
 // NewRouter builds the API. A nil logger disables logging.
-func NewRouter(service *orders.Service, suggest *places.Service, tenants TenantResolver, log *slog.Logger) http.Handler {
+func NewRouter(services Services, log *slog.Logger) http.Handler {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	h := &handler{orders: service, places: suggest, tenants: tenants, log: log}
+	h := &handler{Services: services, log: log}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
-	mux.Handle("GET /api/v1/places", h.scoped(h.searchPlaces))
-	mux.Handle("GET /api/v1/orders", h.scoped(h.list))
-	mux.Handle("POST /api/v1/orders", h.scoped(h.create))
-	mux.Handle("GET /api/v1/orders/{id}", h.scoped(h.get))
-	mux.Handle("POST /api/v1/orders/{id}/status", h.scoped(h.changeStatus))
+
+	// The only routes open without a session.
+	mux.HandleFunc("POST /api/v1/auth/login", h.login)
+	mux.HandleFunc("POST /api/v1/auth/invite", h.acceptInvite)
+
+	for pattern, next := range map[string]signedFunc{
+		"POST /api/v1/auth/logout":         h.logout,
+		"GET /api/v1/auth/me":              h.me,
+		"GET /api/v1/places":               h.searchPlaces,
+		"GET /api/v1/orders":               h.listOrders,
+		"POST /api/v1/orders":              h.createOrder,
+		"GET /api/v1/orders/{id}":          h.getOrder,
+		"POST /api/v1/orders/{id}/status":  h.changeStatus,
+		"POST /api/v1/orders/{id}/driver":  h.assignDriver,
+		"GET /api/v1/drivers":              h.drivers,
+		"GET /api/v1/members":              h.members,
+		"POST /api/v1/members":             h.invite,
+		"POST /api/v1/members/{id}":        h.updateMember,
+		"POST /api/v1/members/{id}/invite": h.reissueInvite,
+	} {
+		mux.Handle(pattern, h.signed(next))
+	}
 	return h.logged(mux)
 }
 
-type scopedFunc func(w http.ResponseWriter, r *http.Request, tenantID string)
+type signedFunc func(w http.ResponseWriter, r *http.Request, me accounts.Principal)
 
-func (h *handler) scoped(next scopedFunc) http.Handler {
+func bearer(r *http.Request) string {
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return ""
+	}
+	return token
+}
+
+// signed resolves the session. The company and the role come from it, never from the request.
+func (h *handler) signed(next signedFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tenantID, ok := h.tenants.Resolve(r)
-		if !ok {
-			reply(w, http.StatusUnauthorized, apiError{Code: "unauthorized", Message: "authentication required"})
+		me, err := h.Accounts.Authenticate(r.Context(), bearer(r))
+		if err != nil {
+			h.fail(w, r, err)
 			return
 		}
-		next(w, r, tenantID)
+		next(w, r, me)
 	})
 }
 
-type placeView struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	CountryCode string  `json:"countryCode"`
-	Lat         float64 `json:"lat"`
-	Lon         float64 `json:"lon"`
+type failure struct {
+	err    error
+	status int
+	code   string
+	fields map[string]string
 }
 
-func (h *handler) searchPlaces(w http.ResponseWriter, r *http.Request, _ string) {
-	found := h.places.Search(r.URL.Query().Get("q"), r.URL.Query().Get("lang"))
-	items := make([]placeView, 0, len(found))
-	for _, p := range found {
-		items = append(items, placeView(p))
-	}
-	reply(w, http.StatusOK, map[string]any{"items": items})
-}
-
-func (h *handler) list(w http.ResponseWriter, r *http.Request, tenantID string) {
-	status := order.Status(r.URL.Query().Get("status"))
-	if status != "" && !status.Valid() {
-		reply(w, http.StatusBadRequest, apiError{Code: "bad_request", Message: "unknown status"})
-		return
-	}
-	found, err := h.orders.List(r.Context(), tenantID, status)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	items := make([]orderView, 0, len(found))
-	for _, o := range found {
-		items = append(items, view(o))
-	}
-	reply(w, http.StatusOK, map[string]any{"items": items})
-}
-
-func (h *handler) create(w http.ResponseWriter, r *http.Request, tenantID string) {
-	var body newOrder
-	if !decode(w, r, &body) {
-		return
-	}
-	created, err := h.orders.Create(r.Context(), tenantID, order.Draft{
-		ClientName: body.ClientName, Vehicle: body.Vehicle, VIN: body.VIN, Origin: body.Origin,
-		Destination:   body.Destination,
-		OriginPlaceID: body.OriginPlaceID, DestinationPlaceID: body.DestinationPlaceID,
-		Price: order.Money{AmountMinor: body.Price.AmountMinor, Currency: body.Price.Currency},
-	})
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	reply(w, http.StatusCreated, view(created))
-}
-
-func (h *handler) get(w http.ResponseWriter, r *http.Request, tenantID string) {
-	found, err := h.orders.Get(r.Context(), tenantID, r.PathValue("id"))
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	reply(w, http.StatusOK, view(found))
-}
-
-func (h *handler) changeStatus(w http.ResponseWriter, r *http.Request, tenantID string) {
-	var body struct {
-		Status order.Status `json:"status"`
-	}
-	if !decode(w, r, &body) {
-		return
-	}
-	changed, err := h.orders.ChangeStatus(r.Context(), tenantID, r.PathValue("id"), body.Status)
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	reply(w, http.StatusOK, view(changed))
+var failures = []failure{
+	{err: access.ErrUnauthenticated, status: http.StatusUnauthorized, code: "unauthorized"},
+	{err: access.ErrBadCredentials, status: http.StatusUnauthorized, code: "bad_credentials"},
+	{err: access.ErrForbidden, status: http.StatusForbidden, code: "forbidden"},
+	{err: access.ErrTooManyAttempts, status: http.StatusTooManyRequests, code: "too_many_attempts"},
+	{err: access.ErrInviteInvalid, status: http.StatusGone, code: "invite_invalid"},
+	{err: access.ErrMemberNotFound, status: http.StatusNotFound, code: "not_found"},
+	{err: access.ErrLoginTaken, status: 422, code: "validation", fields: map[string]string{"login": "taken"}},
+	{err: access.ErrWeakPassword, status: 422, code: "validation", fields: map[string]string{"password": order.Invalid}},
+	{err: accounts.ErrBadLogin, status: 422, code: "validation", fields: map[string]string{"login": order.Invalid}},
+	{err: accounts.ErrBadName, status: 422, code: "validation", fields: map[string]string{"name": order.Invalid}},
+	{err: order.ErrNotFound, status: http.StatusNotFound, code: "not_found"},
+	{err: order.ErrForbiddenTransition, status: http.StatusConflict, code: "forbidden_transition"},
+	{err: order.ErrConflict, status: http.StatusConflict, code: "conflict"},
 }
 
 func (h *handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var invalid *order.ValidationError
-	switch {
-	case errors.As(err, &invalid):
-		reply(w, http.StatusUnprocessableEntity, apiError{Code: "validation", Message: invalid.Error(), Fields: invalid.Fields})
-	case errors.Is(err, order.ErrNotFound):
-		reply(w, http.StatusNotFound, apiError{Code: "not_found", Message: "order not found"})
-	case errors.Is(err, order.ErrForbiddenTransition):
-		reply(w, http.StatusConflict, apiError{Code: "forbidden_transition", Message: "status transition is not allowed"})
-	case errors.Is(err, order.ErrConflict):
-		reply(w, http.StatusConflict, apiError{Code: "conflict", Message: "order was changed concurrently"})
-	default:
-		// Details go to the log only, never to the client.
-		h.log.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "error", err)
-		reply(w, http.StatusInternalServerError, apiError{Code: "internal", Message: "internal error"})
+	if errors.As(err, &invalid) {
+		reply(w, 422, apiError{Code: "validation", Message: invalid.Error(), Fields: invalid.Fields})
+		return
 	}
+	for _, f := range failures {
+		if errors.Is(err, f.err) {
+			reply(w, f.status, apiError{Code: f.code, Message: f.err.Error(), Fields: f.fields})
+			return
+		}
+	}
+	// Details go to the log only, never to the client.
+	h.log.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "error", err)
+	reply(w, http.StatusInternalServerError, apiError{Code: "internal", Message: "internal error"})
 }
 
 func decode(w http.ResponseWriter, r *http.Request, into any) bool {
@@ -212,6 +148,7 @@ func decode(w http.ResponseWriter, r *http.Request, into any) bool {
 func reply(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
 }

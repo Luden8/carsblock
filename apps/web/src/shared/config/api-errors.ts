@@ -1,4 +1,15 @@
-const codes = ["validation", "not_found", "forbidden_transition", "conflict", "unauthorized", "unavailable"] as const;
+const codes = [
+  "validation",
+  "not_found",
+  "forbidden",
+  "forbidden_transition",
+  "conflict",
+  "unauthorized",
+  "bad_credentials",
+  "too_many_attempts",
+  "invite_invalid",
+  "unavailable",
+] as const;
 
 export type ApiErrorCode = (typeof codes)[number];
 

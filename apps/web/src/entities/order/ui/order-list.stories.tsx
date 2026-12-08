@@ -10,3 +10,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Mobile: Story = {};
 export const Desktop: Story = { globals: { viewport: { value: "desktop", isRotated: false } } };
+export const WithoutPrices: Story = {
+  args: { orders: orderFixtures.map((order) => ({ ...order, price: undefined })) },
+};

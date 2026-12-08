@@ -13,8 +13,11 @@ import (
 	"github.com/carsblock/api/internal/adapter/geonames"
 	"github.com/carsblock/api/internal/adapter/httpapi"
 	"github.com/carsblock/api/internal/adapter/memory"
+	"github.com/carsblock/api/internal/adapter/password"
 	"github.com/carsblock/api/internal/adapter/postgres"
 	"github.com/carsblock/api/internal/config"
+	"github.com/carsblock/api/internal/devseed"
+	"github.com/carsblock/api/internal/usecase/accounts"
 	"github.com/carsblock/api/internal/usecase/orders"
 	"github.com/carsblock/api/internal/usecase/places"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -36,7 +39,8 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	var repo orders.Repository = memory.NewOrders()
+	var orderStore orders.Repository = memory.NewOrders()
+	var accountStore accounts.Store = memory.NewAccounts()
 	if cfg.DatabaseURL != "" {
 		pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 		if err != nil {
@@ -46,15 +50,17 @@ func run(log *slog.Logger) error {
 		if err := postgres.Migrate(ctx, pool); err != nil {
 			return err
 		}
-		repo = postgres.NewOrders(pool)
-	} else {
-		log.Warn("no DATABASE_URL: data is kept in memory and lost on restart")
+		orderStore, accountStore = postgres.NewOrders(pool), postgres.NewAccounts(pool)
 	}
 
-	var tenants httpapi.TenantResolver = httpapi.DenyAll{}
-	if cfg.Development {
-		tenants = httpapi.DevHeaderTenants{}
-		log.Warn("development mode: X-Tenant-ID is trusted, do not expose this process")
+	people := accounts.NewService(accountStore, password.NewArgon2id(), time.Now)
+	transport := orders.NewService(orderStore, people)
+	// config.Load guarantees that no database implies development.
+	if cfg.DatabaseURL == "" {
+		log.Warn("no DATABASE_URL: data is in memory, demo accounts are created, do not expose this process")
+		if err := devseed.Run(ctx, people, transport); err != nil {
+			return err
+		}
 	}
 
 	cities, err := geonames.Load()
@@ -63,8 +69,10 @@ func run(log *slog.Logger) error {
 	}
 
 	server := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           httpapi.NewRouter(orders.NewService(repo), places.NewService(cities), tenants, log),
+		Addr: cfg.Addr,
+		Handler: httpapi.NewRouter(httpapi.Services{
+			Orders: transport, Accounts: people, Places: places.NewService(cities),
+		}, log),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,

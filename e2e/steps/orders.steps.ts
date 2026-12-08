@@ -1,28 +1,16 @@
 import { expect } from "@playwright/test";
-import { randomUUID } from "node:crypto";
-import { createBdd, test as base } from "playwright-bdd";
+import { accounts, apiToken, apiUrl, Given, Then, When } from "./fixtures";
 
-const apiUrl = "http://127.0.0.1:8280";
-// Тот же тенант, что у web по умолчанию.
-const ownTenant = "00000000-0000-4000-8000-000000000001";
-
-export const test = base.extend<{ order: { client: string; id?: string } }>({
-  order: async ({}, use) => {
-    await use({ client: `Клиент ${randomUUID().slice(0, 8)}` });
-  },
-});
-
-const { Given, When, Then } = createBdd(test);
-
-Given("открыта форма новой заявки", async ({ page }) => {
+When("открыта форма новой заявки", async ({ page }) => {
   await page.goto("/orders/new");
 });
 
-Given("есть новая заявка", async ({ page, request, order }) => {
+Given("есть новая заявка", async ({ request, world }) => {
+  const token = await apiToken(request, accounts.логист);
   const response = await request.post(`${apiUrl}/api/v1/orders`, {
-    headers: { "X-Tenant-ID": ownTenant },
+    headers: { Authorization: `Bearer ${token}` },
     data: {
-      clientName: order.client,
+      clientName: world.client,
       vehicle: "Lexus GX 470",
       origin: "Алматы",
       destination: "Ош",
@@ -30,14 +18,33 @@ Given("есть новая заявка", async ({ page, request, order }) => {
     },
   });
   expect(response.status()).toBe(201);
-  order.id = (await response.json()).id;
-  await page.goto(`/orders/${order.id}`);
+  world.orderId = (await response.json()).id;
+});
+
+When("открыта эта заявка", async ({ page, world }) => {
+  await page.goto(`/orders/${world.orderId}`);
+});
+
+When("назначен водитель {string}", async ({ page }, name: string) => {
+  await page.getByLabel("Водитель", { exact: true }).selectOption({ label: name });
+  await page.getByRole("button", { name: "Назначить" }).click();
+});
+
+When("нажата кнопка {string}", async ({ page }, name: string) => {
+  await page.getByRole("button", { name }).click();
+  if (name === "Выйти") await expect(page.getByRole("heading", { level: 1, name: "Вход" })).toBeVisible();
+});
+
+Then("не видна цена", async ({ page }) => {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("Стоимость")).toHaveCount(0);
+  await expect(page.getByText("KGS")).toHaveCount(0);
 });
 
 When(
   "диспетчер заполняет заявку на {string} из {string} в {string} за {string}",
-  async ({ page, order }, vehicle: string, origin: string, destination: string, amount: string) => {
-    await page.getByLabel("Клиент").fill(order.client);
+  async ({ page, world }, vehicle: string, origin: string, destination: string, amount: string) => {
+    await page.getByLabel("Клиент").fill(world.client);
     await page.getByLabel("Автомобиль").fill(vehicle);
     await page.getByRole("combobox", { name: "Откуда", exact: true }).fill(origin);
     await page.getByRole("combobox", { name: "Куда", exact: true }).fill(destination);
@@ -49,19 +56,15 @@ When("сохраняет заявку", async ({ page }) => {
   await page.getByRole("button", { name: "Создать заявку" }).click();
 });
 
-When("диспетчер нажимает {string}", async ({ page }, name: string) => {
-  await page.getByRole("button", { name }).click();
-});
-
 Then("открыта карточка заявки в статусе {string}", async ({ page }, status: string) => {
   await expect(page.getByRole("heading", { name: /^Заявка CB-\d{5}$/ })).toBeVisible();
   await expect(page.getByRole("main").locator("header").getByText(status, { exact: true })).toBeVisible();
 });
 
-Then("заявка есть в списке заявок", async ({ page, order }) => {
+Then("заявка есть в списке заявок", async ({ page, world }) => {
   await page.getByRole("link", { name: "Все заявки" }).click();
   // На телефоне это карточка, на десктопе строка таблицы: видим ровно один вариант.
-  await expect(page.getByText(order.client).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByText(world.client).filter({ visible: true })).toHaveCount(1);
 });
 
 Then("видна ошибка {string}", async ({ page }, message: string) => {
@@ -77,13 +80,6 @@ Then("страница не прокручивается вбок", async ({ pag
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-Then("другая компания не может открыть эту заявку", async ({ request, order }) => {
-  const response = await request.get(`${apiUrl}/api/v1/orders/${order.id}`, {
-    headers: { "X-Tenant-ID": "00000000-0000-4000-8000-000000000002" },
-  });
-  expect(response.status()).toBe(404);
-});
-
 When(
   "диспетчер набирает {string} в поле {string} и выбирает {string}",
   async ({ page }, query: string, field: string, city: string) => {
@@ -96,8 +92,8 @@ Then("в поле {string} стоит {string}", async ({ page }, field: string,
   await expect(page.getByRole("combobox", { name: field, exact: true })).toHaveValue(value);
 });
 
-When("диспетчер дозаполняет и сохраняет заявку", async ({ page, order }) => {
-  await page.getByLabel("Клиент").fill(order.client);
+When("диспетчер дозаполняет и сохраняет заявку", async ({ page, world }) => {
+  await page.getByLabel("Клиент").fill(world.client);
   await page.getByLabel("Автомобиль").fill("Toyota Camry");
   await page.getByLabel("Стоимость").fill("1850");
   await page.getByRole("button", { name: "Создать заявку" }).click();
@@ -105,7 +101,8 @@ When("диспетчер дозаполняет и сохраняет заявк
 
 Then("у заявки сохранены точки на карте для обоих городов", async ({ page, request }) => {
   const id = new URL(page.url()).pathname.split("/").pop();
-  const response = await request.get(`${apiUrl}/api/v1/orders/${id}`, { headers: { "X-Tenant-ID": ownTenant } });
+  const token = await apiToken(request, accounts.логист);
+  const response = await request.get(`${apiUrl}/api/v1/orders/${id}`, { headers: { Authorization: `Bearer ${token}` } });
   const saved = await response.json();
   expect(saved.originPlaceId).toMatch(/^\d+$/);
   expect(saved.destinationPlaceId).toMatch(/^\d+$/);
@@ -115,10 +112,6 @@ When("выбран язык {string}", async ({ page }, code: string) => {
   const button = page.getByRole("button", { name: new RegExp(`^${code}`) });
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
-});
-
-Then("виден заголовок {string}", async ({ page }, title: string) => {
-  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 });
 
 When("сохраняет пустую заявку кнопкой {string}", async ({ page }, name: string) => {
