@@ -8,6 +8,7 @@ import (
 	"github.com/carsblock/api/internal/adapter/postgres"
 	"github.com/carsblock/api/internal/adapter/repotest"
 	"github.com/carsblock/api/internal/usecase/accounts"
+	"github.com/carsblock/api/internal/usecase/budgets"
 	"github.com/carsblock/api/internal/usecase/orders"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -39,4 +40,9 @@ func TestOrdersContract(t *testing.T) {
 func TestAccountsContract(t *testing.T) {
 	pool := connect(t)
 	repotest.RunAccounts(t, func(*testing.T) accounts.Store { return postgres.NewAccounts(pool) })
+}
+
+func TestBudgetsContract(t *testing.T) {
+	pool := connect(t)
+	repotest.RunBudgets(t, func(*testing.T) budgets.Repository { return postgres.NewBudgets(pool) })
 }

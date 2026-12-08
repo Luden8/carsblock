@@ -11,6 +11,7 @@ export {
   LayoutDashboard,
   Map as MapIcon,
   RotateCcw,
+  Trash2,
   Settings2,
   KeyRound,
   Languages,

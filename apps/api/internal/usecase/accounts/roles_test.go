@@ -32,7 +32,7 @@ func TestOwnerChangesWhatARoleMayDoAndItAppliesAtOnce(t *testing.T) {
 		t.Errorf("a driver read permissions: %v", err)
 	}
 	roles, err := service.RolePermissions(ctx, owner)
-	if err != nil || len(roles[access.Driver]) != 1 || len(roles[access.Logist]) != 6 {
+	if err != nil || len(roles[access.Driver]) != 1 || len(roles[access.Logist]) != 7 {
 		t.Errorf("%v %v", roles, err)
 	}
 }

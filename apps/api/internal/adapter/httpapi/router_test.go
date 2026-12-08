@@ -14,6 +14,7 @@ import (
 	"github.com/carsblock/api/internal/adapter/memory"
 	"github.com/carsblock/api/internal/domain/access"
 	"github.com/carsblock/api/internal/usecase/accounts"
+	"github.com/carsblock/api/internal/usecase/budgets"
 	"github.com/carsblock/api/internal/usecase/orders"
 	"github.com/carsblock/api/internal/usecase/places"
 )
@@ -41,10 +42,12 @@ func newWorld(t *testing.T) *world {
 	}
 	ctx := context.Background()
 	people := accounts.NewService(memory.NewAccounts(), plainHasher{}, time.Now)
+	transport, cities := orders.NewService(memory.NewOrders(), people), places.NewService(index)
 	services := httpapi.Services{
 		Accounts: people,
-		Orders:   orders.NewService(memory.NewOrders(), people),
-		Places:   places.NewService(index),
+		Orders:   transport,
+		Places:   cities,
+		Budgets:  budgets.NewService(memory.NewBudgets(), transport, cities, func() time.Time { return time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC) }),
 	}
 	w := &world{t: t, h: httpapi.NewRouter(services, nil), token: map[string]string{}}
 
@@ -109,12 +112,19 @@ func TestRouteAccessMatrix(t *testing.T) {
 		{"GET", "/api/v1/members", "", [4]int{401, 403, 403, 200}},
 		{"GET", "/api/v1/roles", "", [4]int{401, 403, 403, 200}},
 		{"POST", "/api/v1/roles/driver", `{"permissions":[]}`, [4]int{401, 403, 403, 200}},
+		{"GET", "/api/v1/orders/{order}/budget", "", [4]int{401, 403, 200, 200}},
+		{"POST", "/api/v1/orders/{order}/budget", `{"vehicle":{},"lines":[],"dutyByUs":false}`, [4]int{401, 403, 200, 200}},
+		{"GET", "/api/v1/tariffs", "", [4]int{401, 403, 403, 200}},
+		{"POST", "/api/v1/tariffs", `{"from":"AE","to":"KG","lines":[]}`, [4]int{401, 403, 403, 204}},
+		{"POST", "/api/v1/rates", `{"rates":{"KGS":1,"USD":90,"EUR":100,"KZT":0.2,"RUB":1.1,"AED":24}}`, [4]int{401, 403, 403, 204}},
 		{"GET", "/api/v1/dashboard", "", [4]int{401, 200, 200, 200}},
 		{"POST", "/api/v1/dashboard", `{"widgets":["map"]}`, [4]int{401, 204, 204, 204}},
 		{"POST", "/api/v1/members", `{"name":"N","login":"new-%s@demo.test","role":"driver"}`, [4]int{401, 403, 403, 201}},
 	}
 	w := newWorld(t)
+	order := w.newOrder()
 	for _, r := range routes {
+		r.path = strings.ReplaceAll(r.path, "{order}", order)
 		for i, name := range who {
 			body := strings.ReplaceAll(r.body, "%s", name)
 			if code, response := w.call(name, r.method, r.path, body); code != r.want[i] {
@@ -191,7 +201,7 @@ func TestLoginLogoutAndInvite(t *testing.T) {
 
 	w.token["fresh"] = body["token"].(string)
 	code, me := w.call("fresh", "GET", "/api/v1/auth/me", "")
-	if code != 200 || me["role"] != "logist" || len(me["permissions"].([]any)) != 6 {
+	if code != 200 || me["role"] != "logist" || len(me["permissions"].([]any)) != 7 {
 		t.Errorf("me: %d %v", code, me)
 	}
 	if code, _ := w.call("fresh", "POST", "/api/v1/auth/logout", ""); code != 204 {
@@ -270,7 +280,7 @@ func TestPermissionSettingsChangeWhatTheAPIReturns(t *testing.T) {
 		t.Errorf("after: %d %v", code, order)
 	}
 	code, roles := w.call("owner", "GET", "/api/v1/roles", "")
-	if code != 200 || len(roles["permissions"].([]any)) != 6 || len(roles["roles"].([]any)) != 3 {
+	if code != 200 || len(roles["permissions"].([]any)) != 7 || len(roles["roles"].([]any)) != 3 {
 		t.Errorf("roles: %d %v", code, roles)
 	}
 	// Другая компания живёт со своими настройками.

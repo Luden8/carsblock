@@ -4,6 +4,7 @@ export const routes = {
   order: (id: string) => `/orders/${id}`,
   team: "/team",
   roles: "/team/roles",
+  tariffs: "/team/tariffs",
   dashboard: "/dashboard",
   map: "/map",
   login: "/login",

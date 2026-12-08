@@ -11,14 +11,14 @@ import (
 func TestPermissionMatrix(t *testing.T) {
 	all := []access.Permission{
 		access.SeeAllOrders, access.CreateOrders, access.SeePrices, access.AssignDrivers,
-		access.ChangeStatuses, access.CancelOrders, access.ManageMembers,
+		access.ChangeStatuses, access.CancelOrders, access.ManageBudgets, access.ManageMembers,
 	}
 	want := map[access.Role]string{
-		access.Owner:  "1111111",
-		access.Logist: "1111110",
-		access.Driver: "0000000",
-		"hacker":      "0000000",
-		"":            "0000000",
+		access.Owner:  "11111111",
+		access.Logist: "11111110",
+		access.Driver: "00000000",
+		"hacker":      "00000000",
+		"":            "00000000",
 	}
 	for role, row := range want {
 		for i, permission := range all {

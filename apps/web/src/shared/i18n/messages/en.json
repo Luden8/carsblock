@@ -159,7 +159,8 @@
     "pending": "No password yet",
     "you": "You",
     "tabMembers": "Members",
-    "tabRoles": "Role permissions"
+    "tabRoles": "Role permissions",
+    "tabTariffs": "Tariffs"
   },
   "assign": {
     "choose": "Choose a driver",
@@ -214,6 +215,10 @@
     "orders:cancel": {
       "title": "Cancel orders",
       "hint": "Cancelling cannot be undone"
+    },
+    "budget:manage": {
+      "title": "Work with budgets",
+      "hint": "Costs, duty and profit of an order"
     }
   },
   "map": {
@@ -254,5 +259,97 @@
     "noRevenue": "No amounts yet.",
     "revenueNote": "Cancelled excluded, each currency separately.",
     "activeTrips": "active trips: {count}"
+  },
+  "budget": {
+    "title": "Budget",
+    "edit": "Edit budget",
+    "save": "Save budget",
+    "price": "Client price",
+    "costs": "Our costs",
+    "margin": "Profit",
+    "clientExtra": "Client pays on top",
+    "fromTariff": "Lines come from the route tariff. Save the budget to keep them.",
+    "expenses": "Expense lines",
+    "byClient": "Paid by client",
+    "duty": "Customs duty",
+    "dutyNew": "Up to 3 years: {percent}% of the value, at least €{rate} per cm³",
+    "dutyThreeToFive": "3 to 5 years: €{rate} per cm³",
+    "dutyOverFive": "Over 5 years: €{rate} per cm³",
+    "dutyManual": "Entered by hand",
+    "dutyNotNeeded": "Not needed: transport inside the EAEU",
+    "dutyUnavailable": "Not calculated",
+    "vehicle": "Vehicle for the duty",
+    "value": "Vehicle value",
+    "currency": "Currency",
+    "engine": "Engine capacity, cm³",
+    "year": "Year of manufacture",
+    "month": "Month of manufacture",
+    "monthUnknown": "Unknown",
+    "electric": "Electric vehicle",
+    "dutyOverride": "Duty by hand",
+    "dutyByUs": "We pay the duty",
+    "kind": "Type",
+    "kinds": {
+      "freight": "Freight",
+      "transit": "Transit",
+      "border": "Border",
+      "customs": "Customs clearance",
+      "other": "Other"
+    },
+    "lineTitle": "Line name",
+    "amount": "Amount",
+    "line": "Line {number}",
+    "addLine": "Add line",
+    "removeLine": "Remove line {number}",
+    "invalid": "Check the value",
+    "warnings": {
+      "unknown_route": "A city was typed by hand, so the tariff and duty cannot be determined. Add the lines yourself.",
+      "outside_union": "Duty is calculated only for imports into the EAEU. Enter it by hand.",
+      "need_vehicle": "Enter the year and engine capacity, plus the value for cars up to 3 years old, to calculate the duty.",
+      "electric_manual": "Electric vehicles are charged differently. Enter the amount by hand.",
+      "fees_not_included": "Recycling, customs and registration fees are not included. Add them as lines."
+    },
+    "disclaimer": "A forecast using EAEU rates for private individuals, not a customs assessment.",
+    "dutyOverridePlaceholder": "Auto"
+  },
+  "tariffs": {
+    "title": "Tariffs and rates",
+    "description": "A tariff fills the order budget by the countries of origin and destination.",
+    "new": "New tariff",
+    "newHint": "A tariff for the same direction is replaced.",
+    "choose": "Choose a country",
+    "save": "Save tariff",
+    "edit": "Edit tariff",
+    "delete": "Delete tariff",
+    "emptyTitle": "No tariffs yet",
+    "emptyDescription": "Add the first one and costs will be filled into orders.",
+    "ratesTitle": "Rates: som per unit",
+    "ratesDefault": "These are the National Bank of Kyrgyzstan rates for 05.12.2026. They do not update by themselves.",
+    "saveRates": "Save rates",
+    "saved": "Saved"
+  },
+  "countries": {
+    "AE": "UAE",
+    "AM": "Armenia",
+    "AZ": "Azerbaijan",
+    "BY": "Belarus",
+    "CN": "China",
+    "DE": "Germany",
+    "GE": "Georgia",
+    "IR": "Iran",
+    "JP": "Japan",
+    "KG": "Kyrgyzstan",
+    "KR": "South Korea",
+    "KZ": "Kazakhstan",
+    "LT": "Lithuania",
+    "OM": "Oman",
+    "PL": "Poland",
+    "RU": "Russia",
+    "SA": "Saudi Arabia",
+    "TJ": "Tajikistan",
+    "TM": "Turkmenistan",
+    "TR": "Turkey",
+    "US": "USA",
+    "UZ": "Uzbekistan"
   }
 }
