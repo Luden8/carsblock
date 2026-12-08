@@ -44,6 +44,8 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @carsblock/web build-storybook
       - run: pnpm e2e
+      - name: Контейнер собирается
+        run: docker build -t carsblock .
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

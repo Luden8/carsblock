@@ -31,7 +31,7 @@ export default defineConfig({
     {
       command: "pnpm exec next build && pnpm exec next start -H 127.0.0.1 -p 3300",
       cwd: "../apps/web",
-      env: { API_URL: apiUrl, NEXT_DIST_DIR: ".next-e2e" },
+      env: { API_URL: apiUrl, NEXT_DIST_DIR: ".next-e2e", DEMO: "true" },
       url: `${webUrl}/orders/new`,
       reuseExistingServer: false,
       timeout: 180_000,

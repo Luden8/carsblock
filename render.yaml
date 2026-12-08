@@ -1,0 +1,12 @@
+# Демо на Render: бесплатный контейнер, HTTPS от хостинга, данные в памяти.
+services:
+  - type: web
+    name: carsblock-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /login
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DEMO
+        value: "true"

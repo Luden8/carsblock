@@ -11,3 +11,12 @@ export const Empty: Story = {};
 export const WrongPassword: Story = {
   args: { initialState: { errorCode: "bad_credentials", login: "owner@demo.test" } },
 };
+export const Demo: Story = {
+  args: {
+    demoAccounts: [
+      { role: "owner", login: "owner@demo.test", password: "demo-password" },
+      { role: "logist", login: "logist@demo.test", password: "demo-password" },
+      { role: "driver", login: "+996555000001", password: "demo-password" },
+    ],
+  },
+};

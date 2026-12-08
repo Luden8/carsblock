@@ -23,3 +23,17 @@ func TestDevelopmentAllowsMemoryStorage(t *testing.T) {
 		t.Fatalf("%+v %v", cfg, err)
 	}
 }
+
+func TestDemoRunsWithoutDatabaseOnlyWhenAskedFor(t *testing.T) {
+	cfg, err := config.Load(env(map[string]string{"DEMO": "true"}))
+	if err != nil || !cfg.Demo || cfg.Development {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+}
+
+func TestDemoNeverTouchesARealDatabase(t *testing.T) {
+	// Демо-аккаунты с известным паролем не должны попасть в настоящую базу.
+	if _, err := config.Load(env(map[string]string{"DEMO": "true", "DATABASE_URL": "postgres://x"})); err == nil {
+		t.Fatal("want error")
+	}
+}

@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/.next*
+**/storybook-static
+**/test-results
+**/playwright-report
+**/.features-gen
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+apps/api/bin
+e2e
