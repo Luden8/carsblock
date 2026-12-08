@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, Card, SelectField } from "@carsblock/ui";
+import { Alert, Button, Card, SelectField, TextField } from "@carsblock/ui";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { LineFields } from "@/entities/budget";
@@ -52,7 +52,14 @@ export function NewTariffForm({ countries, action }: Props) {
           {country("from", t("fields.origin"))}
           {country("to", t("fields.destination"))}
         </div>
-        <LineFields key={version} initial={[...empty]} invalid={state.invalid} />
+        <TextField
+          key={`name-${version}`}
+          label={t("tariffs.name")}
+          name="name"
+          placeholder={t("tariffs.namePlaceholder")}
+          maxLength={80}
+        />
+        <LineFields key={version} initial={[...empty]} invalid={state.invalid} legs />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={pending}>
             {t("tariffs.save")}

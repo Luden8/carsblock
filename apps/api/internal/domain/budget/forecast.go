@@ -26,13 +26,29 @@ const (
 
 var kinds = []Kind{Freight, Border, Transit, Customs, Other}
 
-// Line is one expected expense.
+// Mode is how a car is moved along a leg of the route.
+type Mode string
+
+const (
+	Truck Mode = "truck"
+	Ferry Mode = "ferry"
+	Sea   Mode = "sea"
+	Rail  Mode = "rail"
+	Drive Mode = "drive" // under its own power
+)
+
+var modes = []Mode{Truck, Ferry, Sea, Rail, Drive}
+
+// Line is one expected expense. With a mode it is also a leg of the route.
 type Line struct {
 	Kind   Kind
 	Title  string
 	Amount Money
 	// ByClient is paid by the client on top of the price and does not reduce the margin.
 	ByClient bool
+	Mode     Mode
+	Country  string // ISO 3166-1 alpha-2 of the leg, may be empty
+	Days     int
 }
 
 // Plan is what a person has entered for one order.
@@ -45,9 +61,11 @@ type Plan struct {
 	DutyByUs bool
 }
 
-// Tariff is a company's usual expenses between two countries.
+// Tariff is one usual way to get from one country to another. A company may keep
+// several for the same pair; the name tells them apart.
 type Tariff struct {
 	From, To string // ISO 3166-1 alpha-2
+	Name     string
 	Lines    []Line
 }
 
@@ -181,6 +199,8 @@ func duty(plan Plan, route Route, rates Rates, on time.Time, warnings *[]Warning
 const (
 	maxLines  = 30
 	maxTitle  = 120
+	maxName   = 80
+	maxDays   = 365
 	maxAmount = 1_000_000_000_000 // 10 billion in major units
 )
 
@@ -196,7 +216,8 @@ func validLines(lines []Line) ([]Line, bool) {
 	for _, line := range lines {
 		line.Title = strings.TrimSpace(line.Title)
 		if line.Title == "" || utf8.RuneCountInString(line.Title) > maxTitle || !slices.Contains(kinds, line.Kind) ||
-			!validMoney(line.Amount) {
+			!validMoney(line.Amount) || (line.Mode != "" && !slices.Contains(modes, line.Mode)) ||
+			(line.Country != "" && !countryCode(line.Country)) || line.Days < 0 || line.Days > maxDays {
 			return nil, false
 		}
 		result = append(result, line)
@@ -234,6 +255,10 @@ func (t Tariff) Validated() (Tariff, error) {
 	fields := map[string]string{}
 	if !countryCode(t.From) || !countryCode(t.To) {
 		fields["countries"] = order.Invalid
+	}
+	t.Name = strings.TrimSpace(t.Name)
+	if utf8.RuneCountInString(t.Name) > maxName {
+		fields["name"] = order.Invalid
 	}
 	lines, ok := validLines(t.Lines)
 	if !ok {

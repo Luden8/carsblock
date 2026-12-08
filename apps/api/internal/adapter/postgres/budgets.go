@@ -24,6 +24,9 @@ type lineRow struct {
 	Title    string      `json:"title"`
 	Amount   moneyRow    `json:"amount"`
 	ByClient bool        `json:"byClient"`
+	Mode     budget.Mode `json:"mode,omitempty"`
+	Country  string      `json:"country,omitempty"`
+	Days     int         `json:"days,omitempty"`
 }
 
 type planRow struct {
@@ -47,7 +50,10 @@ func (m moneyRow) money() budget.Money {
 func toLineRows(lines []budget.Line) []lineRow {
 	rows := []lineRow{}
 	for _, l := range lines {
-		rows = append(rows, lineRow{Kind: l.Kind, Title: l.Title, Amount: toMoneyRow(l.Amount), ByClient: l.ByClient})
+		rows = append(rows, lineRow{
+			Kind: l.Kind, Title: l.Title, Amount: toMoneyRow(l.Amount), ByClient: l.ByClient,
+			Mode: l.Mode, Country: l.Country, Days: l.Days,
+		})
 	}
 	return rows
 }
@@ -55,7 +61,10 @@ func toLineRows(lines []budget.Line) []lineRow {
 func toLines(rows []lineRow) []budget.Line {
 	lines := []budget.Line{}
 	for _, r := range rows {
-		lines = append(lines, budget.Line{Kind: r.Kind, Title: r.Title, Amount: r.Amount.money(), ByClient: r.ByClient})
+		lines = append(lines, budget.Line{
+			Kind: r.Kind, Title: r.Title, Amount: r.Amount.money(), ByClient: r.ByClient,
+			Mode: r.Mode, Country: r.Country, Days: r.Days,
+		})
 	}
 	return lines
 }
@@ -96,8 +105,8 @@ func (b *Budgets) SavePlan(ctx context.Context, tenantID, orderID string, plan b
 }
 
 func (b *Budgets) Tariffs(ctx context.Context, tenantID string) ([]budget.Tariff, error) {
-	rows, err := b.pool.Query(ctx, `SELECT from_country, to_country, lines FROM tariffs
-		WHERE tenant_id = $1 ORDER BY from_country, to_country`, tenantID)
+	rows, err := b.pool.Query(ctx, `SELECT from_country, to_country, name, lines FROM tariffs
+		WHERE tenant_id = $1 ORDER BY from_country, to_country, name`, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +115,7 @@ func (b *Budgets) Tariffs(ctx context.Context, tenantID string) ([]budget.Tariff
 	for rows.Next() {
 		var tariff budget.Tariff
 		var lines []lineRow
-		if err := rows.Scan(&tariff.From, &tariff.To, &lines); err != nil {
+		if err := rows.Scan(&tariff.From, &tariff.To, &tariff.Name, &lines); err != nil {
 			return nil, err
 		}
 		tariff.Lines = toLines(lines)
@@ -116,14 +125,15 @@ func (b *Budgets) Tariffs(ctx context.Context, tenantID string) ([]budget.Tariff
 }
 
 func (b *Budgets) SaveTariff(ctx context.Context, tenantID string, tariff budget.Tariff) error {
-	_, err := b.pool.Exec(ctx, `INSERT INTO tariffs (tenant_id, from_country, to_country, lines) VALUES ($1, $2, $3, $4)
-		ON CONFLICT (tenant_id, from_country, to_country) DO UPDATE SET lines = excluded.lines`,
-		tenantID, tariff.From, tariff.To, toLineRows(tariff.Lines))
+	_, err := b.pool.Exec(ctx, `INSERT INTO tariffs (tenant_id, from_country, to_country, name, lines) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (tenant_id, from_country, to_country, name) DO UPDATE SET lines = excluded.lines`,
+		tenantID, tariff.From, tariff.To, tariff.Name, toLineRows(tariff.Lines))
 	return err
 }
 
-func (b *Budgets) DeleteTariff(ctx context.Context, tenantID, from, to string) error {
-	_, err := b.pool.Exec(ctx, `DELETE FROM tariffs WHERE tenant_id = $1 AND from_country = $2 AND to_country = $3`, tenantID, from, to)
+func (b *Budgets) DeleteTariff(ctx context.Context, tenantID, from, to, name string) error {
+	_, err := b.pool.Exec(ctx, `DELETE FROM tariffs WHERE tenant_id = $1 AND from_country = $2 AND to_country = $3 AND name = $4`,
+		tenantID, from, to, name)
 	return err
 }
 

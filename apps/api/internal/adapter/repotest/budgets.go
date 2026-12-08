@@ -17,8 +17,11 @@ func RunBudgets(t *testing.T, newRepo func(t *testing.T) budgets.Repository) {
 	usd := func(amount int64) order.Money { return order.Money{AmountMinor: amount, Currency: "USD"} }
 	override := usd(500)
 	plan := budget.Plan{
-		Vehicle:      budget.Vehicle{Value: usd(2_000_000), EngineCC: 2500, Year: 2018, Month: 3, Electric: true},
-		Lines:        []budget.Line{{Kind: budget.Border, Title: "Граница", Amount: usd(100), ByClient: true}},
+		Vehicle: budget.Vehicle{Value: usd(2_000_000), EngineCC: 2500, Year: 2018, Month: 3, Electric: true},
+		Lines: []budget.Line{{
+			Kind: budget.Border, Title: "Граница", Amount: usd(100), ByClient: true,
+			Mode: budget.Rail, Country: "KZ", Days: 3,
+		}},
 		DutyOverride: &override,
 		DutyByUs:     true,
 	}
@@ -67,16 +70,37 @@ func RunBudgets(t *testing.T, newRepo func(t *testing.T) budgets.Repository) {
 		if foreign, _ := repo.Tariffs(ctx, other); len(foreign) != 0 {
 			t.Error("another company reads tariffs")
 		}
-		if err := repo.DeleteTariff(ctx, other, "AE", "KG"); err != nil {
+		if err := repo.DeleteTariff(ctx, other, "AE", "KG", ""); err != nil {
 			t.Fatal(err)
 		}
 		if got, _ := repo.Tariffs(ctx, tenant); len(got) != 2 {
 			t.Error("another company deleted a tariff")
 		}
-		if err := repo.DeleteTariff(ctx, tenant, "AE", "KG"); err != nil {
+		if err := repo.DeleteTariff(ctx, tenant, "AE", "KG", ""); err != nil {
 			t.Fatal(err)
 		}
 		if got, _ := repo.Tariffs(ctx, tenant); len(got) != 1 {
+			t.Errorf("%+v", got)
+		}
+	})
+
+	t.Run("keeps several named variants of one direction", func(t *testing.T) {
+		repo := newRepo(t)
+		tenant := uuid.NewString()
+		line := []budget.Line{{Kind: budget.Freight, Title: "x", Amount: usd(1), Mode: budget.Sea, Country: "CN", Days: 20}}
+		for _, name := range []string{"Морем", "Каспий"} {
+			if err := repo.SaveTariff(ctx, tenant, budget.Tariff{From: "AE", To: "KG", Name: name, Lines: line}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, err := repo.Tariffs(ctx, tenant)
+		if err != nil || len(got) != 2 || got[0].Name != "Каспий" || got[1].Name != "Морем" || got[0].Lines[0] != line[0] {
+			t.Fatalf("%+v %v", got, err)
+		}
+		if err := repo.DeleteTariff(ctx, tenant, "AE", "KG", "Морем"); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := repo.Tariffs(ctx, tenant); len(got) != 1 || got[0].Name != "Каспий" {
 			t.Errorf("%+v", got)
 		}
 	})

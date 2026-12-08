@@ -137,11 +137,31 @@ func tariffs() []budget.Tariff {
 		return line(budget.Freight, "Перевозка автовозом", amount, currency)
 	}
 	byClient := func(l budget.Line) budget.Line { l.ByClient = true; return l }
+	leg := func(mode budget.Mode, country string, days int, l budget.Line) budget.Line {
+		l.Mode, l.Country, l.Days = mode, country, days
+		return l
+	}
 	return []budget.Tariff{
-		{From: "AE", To: "KG", Lines: []budget.Line{
-			freight(900, "USD"),
-			line(budget.Transit, "Паром в Иран и транзит", 250, "USD"),
+		{From: "AE", To: "KG", Name: "Паром через Каспий", Lines: []budget.Line{
+			leg(budget.Ferry, "IR", 2, line(budget.Transit, "Паром ОАЭ — Иран", 250, "USD")),
+			leg(budget.Truck, "IR", 4, freight(500, "USD")),
+			leg(budget.Ferry, "KZ", 4, line(budget.Transit, "Паром через Каспий", 300, "USD")),
+			leg(budget.Truck, "KZ", 5, line(budget.Freight, "Автовоз по Казахстану", 400, "USD")),
 			line(budget.Border, "Пограничные переходы", 120, "USD"),
+			byClient(line(budget.Customs, "Брокер и СВХ", 25000, "KGS")),
+		}},
+		{From: "AE", To: "KG", Name: "Через Туркменистан", Lines: []budget.Line{
+			leg(budget.Ferry, "IR", 2, line(budget.Transit, "Паром ОАЭ — Иран", 250, "USD")),
+			leg(budget.Truck, "IR", 5, freight(550, "USD")),
+			leg(budget.Truck, "TM", 2, line(budget.Freight, "Автовоз по Туркменистану", 450, "USD")),
+			leg(budget.Truck, "UZ", 2, line(budget.Freight, "Автовоз по Узбекистану", 300, "USD")),
+			line(budget.Border, "Пограничные переходы", 200, "USD"),
+			byClient(line(budget.Customs, "Брокер и СВХ", 25000, "KGS")),
+		}},
+		{From: "AE", To: "KG", Name: "Морем через Китай", Lines: []budget.Line{
+			leg(budget.Sea, "CN", 22, line(budget.Transit, "Контейнер до порта в Китае", 1100, "USD")),
+			leg(budget.Truck, "CN", 8, line(budget.Freight, "Автовоз по Китаю", 900, "USD")),
+			line(budget.Border, "Пограничные переходы", 150, "USD"),
 			byClient(line(budget.Customs, "Брокер и СВХ", 25000, "KGS")),
 		}},
 		{From: "AE", To: "KZ", Lines: []budget.Line{

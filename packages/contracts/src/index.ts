@@ -24,3 +24,5 @@ export type BudgetKind = components["schemas"]["BudgetKind"];
 export type Tariff = components["schemas"]["Tariff"];
 export type TariffSettings = components["schemas"]["TariffSettings"];
 export type Rates = components["schemas"]["Rates"];
+export type RouteOption = components["schemas"]["RouteOption"];
+export type TransportMode = components["schemas"]["TransportMode"];

@@ -29,11 +29,12 @@ export async function saveTariffAction(data: FormData): Promise<SaveState> {
   // Пустой тариф означает удаление, а для этого есть отдельная кнопка.
   if (lines.length === 0) invalid.push("lines");
   if (invalid.length > 0) return { errorCode: "validation", invalid };
-  return post("/api/v1/tariffs", { from, to, lines });
+  const name = String(data.get("name") ?? "").trim();
+  return post("/api/v1/tariffs", { from, to, name, lines });
 }
 
-export async function deleteTariffAction(from: string, to: string): Promise<SaveState> {
-  return post("/api/v1/tariffs", { from, to, lines: [] });
+export async function deleteTariffAction(from: string, to: string, name: string): Promise<SaveState> {
+  return post("/api/v1/tariffs", { from, to, name, lines: [] });
 }
 
 export async function saveRatesAction(data: FormData): Promise<SaveState> {

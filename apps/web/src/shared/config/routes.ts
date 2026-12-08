@@ -7,6 +7,7 @@ export const routes = {
   tariffs: "/team/tariffs",
   dashboard: "/dashboard",
   map: "/map",
+  planner: "/planner",
   login: "/login",
   invite: "/invite",
 } as const;

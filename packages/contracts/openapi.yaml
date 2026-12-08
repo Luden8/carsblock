@@ -312,6 +312,27 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /api/v1/planner:
+    get:
+      operationId: planRoute
+      summary: Сравнить варианты маршрута между странами, без заявки
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string } }
+        - { name: to, in: query, required: true, schema: { type: string } }
+        - { name: amountMinor, in: query, required: false, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: currency, in: query, required: false, schema: { $ref: "#/components/schemas/BudgetCurrency" } }
+      responses:
+        "200":
+          description: Варианты, дешёвые сверху
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/RouteOption" } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /api/v1/tariffs:
     get:
       operationId: getTariffs
@@ -325,7 +346,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
     post:
       operationId: saveTariff
-      summary: Заменить тариф направления. Пустой список статей удаляет его
+      summary: Заменить вариант с тем же направлением и названием. Пустой список статей удаляет его
       requestBody:
         required: true
         content:
@@ -476,6 +497,23 @@ components:
     BudgetKind:
       type: string
       enum: [freight, border, transit, customs, other]
+    TransportMode:
+      type: string
+      enum: [truck, ferry, sea, rail, drive]
+    RouteOption:
+      type: object
+      required: [name, lines, days, costs, clientExtra, cheapest, fastest, selected]
+      description: Вариант маршрута для сравнения, без пошлины
+      properties:
+        name: { type: string, description: Пусто у единственного безымянного }
+        lines: { type: array, items: { $ref: "#/components/schemas/BudgetLine" } }
+        days: { type: integer }
+        costs: { $ref: "#/components/schemas/BudgetMoney" }
+        clientExtra: { $ref: "#/components/schemas/BudgetMoney" }
+        margin: { $ref: "#/components/schemas/BudgetMoney", description: Нет, если цена неизвестна }
+        cheapest: { type: boolean }
+        fastest: { type: boolean }
+        selected: { type: boolean, description: Бюджет заявки состоит ровно из этих статей }
     BudgetLine:
       type: object
       required: [kind, title, amount, byClient]
@@ -484,6 +522,9 @@ components:
         title: { type: string, maxLength: 120 }
         amount: { $ref: "#/components/schemas/BudgetMoney" }
         byClient: { type: boolean, description: Платит клиент сверху, прибыль не уменьшает }
+        mode: { $ref: "#/components/schemas/TransportMode", description: Есть у участков пути }
+        country: { type: string, description: ISO 3166-1 alpha-2 участка }
+        days: { type: integer, minimum: 0, maximum: 365 }
     BudgetVehicle:
       type: object
       properties:
@@ -530,8 +571,9 @@ components:
       allOf:
         - $ref: "#/components/schemas/BudgetPlan"
         - type: object
-          required: [saved, route, forecast]
+          required: [saved, route, forecast, options]
           properties:
+            options: { type: array, items: { $ref: "#/components/schemas/RouteOption" } }
             saved: { type: boolean }
             route:
               type: object
@@ -541,10 +583,11 @@ components:
             forecast: { $ref: "#/components/schemas/Forecast" }
     Tariff:
       type: object
-      required: [from, to, lines]
+      required: [from, to, name, lines]
       properties:
         from: { type: string, description: ISO 3166-1 alpha-2 }
         to: { type: string }
+        name: { type: string, maxLength: 80, description: Различает варианты одного направления }
         lines: { type: array, maxItems: 30, items: { $ref: "#/components/schemas/BudgetLine" } }
     Rates:
       type: object

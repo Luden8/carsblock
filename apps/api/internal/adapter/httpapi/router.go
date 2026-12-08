@@ -68,6 +68,7 @@ func NewRouter(services Services, log *slog.Logger) http.Handler {
 		"POST /api/v1/roles/{role}":        h.setRole,
 		"GET /api/v1/orders/{id}/budget":   h.budget,
 		"POST /api/v1/orders/{id}/budget":  h.saveBudget,
+		"GET /api/v1/planner":              h.planner,
 		"GET /api/v1/tariffs":              h.tariffs,
 		"POST /api/v1/tariffs":             h.saveTariff,
 		"POST /api/v1/rates":               h.saveRates,

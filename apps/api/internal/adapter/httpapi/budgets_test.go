@@ -53,3 +53,38 @@ func TestBudgetForecast(t *testing.T) {
 		t.Errorf("tariffs leaked: %v", theirs)
 	}
 }
+
+func TestPlannerComparesVariants(t *testing.T) {
+	w := newWorld(t)
+	variant := func(name, amount, days string) string {
+		return `{"from":"AE","to":"KG","name":"` + name + `","lines":[{"kind":"freight","title":"x","mode":"truck","country":"IR","days":` + days +
+			`,"amount":{"amountMinor":` + amount + `,"currency":"USD"},"byClient":false}]}`
+	}
+	for _, body := range []string{variant("Долгий", "100000", "20"), variant("Быстрый", "150000", "9")} {
+		if code, got := w.call("owner", "POST", "/api/v1/tariffs", body); code != 204 {
+			t.Fatalf("%d %v", code, got)
+		}
+	}
+	code, planned := w.call("logist", "GET", "/api/v1/planner?from=AE&to=KG&amountMinor=300000&currency=USD", "")
+	items := planned["items"].([]any)
+	first, second := items[0].(map[string]any), items[1].(map[string]any)
+	if code != 200 || first["name"] != "Долгий" || first["cheapest"] != true || second["fastest"] != true ||
+		second["margin"].(map[string]any)["amountMinor"] != float64(150000) {
+		t.Fatalf("%d %v", code, planned)
+	}
+	_, unpriced := w.call("logist", "GET", "/api/v1/planner?from=AE&to=KG", "")
+	if _, has := unpriced["items"].([]any)[0].(map[string]any)["margin"]; has {
+		t.Error("margin without a price")
+	}
+	for _, bad := range []string{"&amountMinor=-1", "&amountMinor=abc", "&currency=BTC"} {
+		if code, _ := w.call("logist", "GET", "/api/v1/planner?from=AE&to=KG"+bad, ""); code != 422 {
+			t.Errorf("%s: %d", bad, code)
+		}
+	}
+	_, created := w.call("logist", "POST", "/api/v1/orders", dubaiToBishkek)
+	_, view := w.call("logist", "GET", "/api/v1/orders/"+created["id"].(string)+"/budget", "")
+	options := view["options"].([]any)
+	if len(options) != 2 || options[0].(map[string]any)["selected"] != true || options[1].(map[string]any)["selected"] != false {
+		t.Errorf("options: %v", view["options"])
+	}
+}

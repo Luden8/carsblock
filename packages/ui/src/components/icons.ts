@@ -10,6 +10,7 @@ export {
   GripVertical,
   LayoutDashboard,
   Map as MapIcon,
+  Route as RouteIcon,
   RotateCcw,
   Trash2,
   Settings2,

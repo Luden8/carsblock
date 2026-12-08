@@ -6,6 +6,7 @@ const usd = (amountMinor: number) => ({ amountMinor, currency: "USD" as const })
 
 const budget: Budget = {
   saved: true,
+  options: [],
   route: { from: "AE", to: "KG" },
   vehicle: { value: usd(2_000_000), engineCc: 2500, year: 2018 },
   lines: [

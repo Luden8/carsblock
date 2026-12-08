@@ -1,17 +1,18 @@
 "use client";
 
 import type { Me } from "@carsblock/contracts";
-import { Avatar, cn, LayoutDashboard, LayoutList, Logo, LogoMark, MapIcon, Truck, Users } from "@carsblock/ui";
+import { Avatar, cn, LayoutDashboard, LayoutList, Logo, LogoMark, MapIcon, RouteIcon, Truck, Users } from "@carsblock/ui";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { roleTones } from "@/entities/member";
 import { routes } from "@/shared/config";
 
 const items = [
   { href: routes.dashboard, label: "dashboard", permission: "orders:read-all", Icon: LayoutDashboard },
   { href: routes.orders, label: "orders", permission: undefined, Icon: LayoutList },
+  { href: routes.planner, label: "planner", permission: "budget:manage", Icon: RouteIcon },
   { href: routes.map, label: "map", permission: undefined, Icon: MapIcon },
   { href: routes.team, label: "team", permission: "members:manage", Icon: Users },
 ] as const;
@@ -60,7 +61,8 @@ export function AppShell({ me, children, languageSwitcher, logout }: Props) {
         </div>
         <nav
           aria-label={t("nav.sections")}
-          className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:static lg:border-0 lg:bg-transparent"
+          // Своё имя: страница при смене проезжает под меню, а не поверх него.
+          className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] [view-transition-name:cb-nav] lg:static lg:border-0 lg:bg-transparent"
         >
           <ul className="grid auto-cols-fr grid-flow-col gap-1 p-2 lg:grid-flow-row lg:p-0">
             {visible.map((item) => (
@@ -96,7 +98,13 @@ export function AppShell({ me, children, languageSwitcher, logout }: Props) {
           </div>
         </div>
         <main className="min-w-0 flex-1 px-4 pt-5 pb-24 sm:px-6 lg:px-8 lg:pt-4 lg:pb-8">
-          <div className="mx-auto flex max-w-6xl flex-col gap-5">{children}</div>
+          {/*
+            Другой адрес — старая страница уходит, новая поднимается.
+            Тот же адрес (фильтр, сохранение, открытый редактор) — мягкая смена без движения.
+          */}
+          <ViewTransition key={path} enter="cb-enter" exit="cb-exit" update="cb-fade" default="none">
+            <div className="mx-auto flex max-w-6xl flex-col gap-5">{children}</div>
+          </ViewTransition>
         </main>
       </div>
     </div>

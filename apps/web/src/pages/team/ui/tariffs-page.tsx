@@ -9,7 +9,7 @@ import {
   TariffCard,
 } from "@/features/edit-tariffs";
 import { getTariffs, requireSession } from "@/shared/api";
-import { countryCodes } from "../model/countries";
+import { countryCodes } from "@/shared/config";
 import { TeamTabs } from "./team-tabs";
 
 export async function TariffsPage() {
@@ -35,11 +35,11 @@ export async function TariffsPage() {
         <div className="grid items-start gap-4 lg:grid-cols-2">
           {items.map((tariff) => (
             <TariffCard
-              key={`${tariff.from}-${tariff.to}-${JSON.stringify(tariff.lines)}`}
+              key={`${tariff.from}-${tariff.to}-${tariff.name}-${JSON.stringify(tariff.lines)}`}
               tariff={tariff}
-              title={`${name(tariff.from)} → ${name(tariff.to)}`}
+              title={[`${name(tariff.from)} → ${name(tariff.to)}`, tariff.name].filter(Boolean).join(" · ")}
               save={saveTariffAction}
-              remove={deleteTariffAction.bind(null, tariff.from, tariff.to)}
+              remove={deleteTariffAction.bind(null, tariff.from, tariff.to, tariff.name)}
             />
           ))}
         </div>
