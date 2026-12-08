@@ -1,0 +1,19 @@
+/* Подключается приложением после `@import "tailwindcss"`. */
+@import "@fontsource-variable/golos-text";
+@import "./tokens.css";
+
+@source "./";
+
+@layer base {
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}

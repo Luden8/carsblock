@@ -1,0 +1,366 @@
+openapi: 3.1.0
+info:
+  title: CarsBlock API
+  version: 0.1.0
+  description: >
+    Контракт между web и api. Компания и роль берутся из сессии, а не из запроса.
+    Токен сессии передаётся заголовком Authorization: Bearer.
+security:
+  - session: []
+paths:
+  /healthz:
+    get:
+      security: []
+      operationId: health
+      responses:
+        "200": { description: Процесс жив }
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login: { type: string, description: Email или телефон в международном формате }
+                password: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/invite:
+    post:
+      operationId: acceptInvite
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { type: string, minLength: 8, maxLength: 128 }
+      responses:
+        "200": { $ref: "#/components/responses/Session" }
+        "410": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      responses:
+        "204": { description: Сессия удалена }
+  /api/v1/auth/me:
+    get:
+      operationId: me
+      responses:
+        "200":
+          description: Кто вошёл и что ему можно
+          content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/v1/drivers:
+    get:
+      operationId: listDrivers
+      responses:
+        "200":
+          description: Активные водители компании
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Named" } }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/members:
+    get:
+      operationId: listMembers
+      responses:
+        "200":
+          description: Сотрудники компании, только для владельца
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Member" } }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: inviteMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, login, role]
+              properties:
+                name: { type: string }
+                login: { type: string }
+                role: { $ref: "#/components/schemas/Role" }
+      responses:
+        "201":
+          description: Сотрудник заведён, токен приглашения действует 72 часа и один раз
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [member, inviteToken]
+                properties:
+                  member: { $ref: "#/components/schemas/Member" }
+                  inviteToken: { type: string }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/members/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: updateMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role: { $ref: "#/components/schemas/Role" }
+                active: { type: boolean }
+      responses:
+        "204": { description: Изменено }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/members/{id}/invite:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: reissueInvite
+      responses:
+        "200":
+          description: Новая ссылка вместо прежней
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [inviteToken]
+                properties:
+                  inviteToken: { type: string }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/orders/{id}/driver:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: assignDriver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [driverId]
+              properties:
+                driverId: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Водитель назначен, статус assigned
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/places:
+    get:
+      operationId: searchPlaces
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 100 } }
+        - { name: lang, in: query, required: false, schema: { type: string, enum: [ru, ky, en], default: ru } }
+      responses:
+        "200":
+          description: До 8 подсказок, лучшие сверху
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Place" } }
+        "401": { $ref: "#/components/responses/Error" }
+  /api/v1/orders:
+    get:
+      operationId: listOrders
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/OrderStatus" } }
+      responses:
+        "200":
+          description: Заявки текущего тенанта, новые сверху
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewOrder" }
+      responses:
+        "201":
+          description: Создана
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/orders/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getOrder
+      responses:
+        "200":
+          description: Заявка
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/orders/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: changeOrderStatus
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: "#/components/schemas/OrderStatus" }
+      responses:
+        "200":
+          description: Статус изменён
+          content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    session: { type: http, scheme: bearer }
+  responses:
+    Session:
+      description: Токен сессии на 30 дней
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [token]
+            properties:
+              token: { type: string }
+    Error:
+      description: Ошибка
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    OrderStatus:
+      type: string
+      enum: [new, assigned, in_transit, delivered, cancelled]
+    Currency:
+      type: string
+      enum: [USD, KGS, KZT, RUB, AED]
+    Place:
+      type: object
+      required: [id, name, countryCode, lat, lon]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        countryCode: { type: string, description: ISO 3166-1 alpha-2 }
+        lat: { type: number }
+        lon: { type: number }
+    Money:
+      type: object
+      required: [amountMinor, currency]
+      properties:
+        amountMinor: { type: integer, format: int64, minimum: 1 }
+        currency: { $ref: "#/components/schemas/Currency" }
+    Role:
+      type: string
+      enum: [owner, logist, driver]
+    Permission:
+      type: string
+      enum: [orders:create, orders:read-all, prices:read, orders:assign, members:manage]
+    Named:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    Me:
+      type: object
+      required: [user, company, role, permissions]
+      properties:
+        user: { $ref: "#/components/schemas/Named" }
+        company: { $ref: "#/components/schemas/Named" }
+        role: { $ref: "#/components/schemas/Role" }
+        permissions: { type: array, items: { $ref: "#/components/schemas/Permission" } }
+    Member:
+      type: object
+      required: [id, name, login, role, active, pending]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        login: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        active: { type: boolean }
+        pending: { type: boolean, description: Приглашён, пароль ещё не задан }
+    OrderFields:
+      type: object
+      required: [clientName, vehicle, origin, destination]
+      properties:
+        clientName: { type: string }
+        vehicle: { type: string, description: Марка и модель }
+        vin: { type: string, description: VIN или номер кузова, необязательно }
+        origin: { type: string }
+        destination: { type: string }
+        originPlaceId: { type: string, description: "id из справочника, пусто если город вписан вручную" }
+        destinationPlaceId: { type: string }
+    NewOrder:
+      allOf:
+        - $ref: "#/components/schemas/OrderFields"
+        - type: object
+          required: [price]
+          properties:
+            price: { $ref: "#/components/schemas/Money" }
+    Order:
+      allOf:
+        - $ref: "#/components/schemas/OrderFields"
+        - type: object
+          required: [id, number, status, allowedTransitions, canAssignDriver, createdAt]
+          properties:
+            id: { type: string, format: uuid }
+            number: { type: integer, format: int64 }
+            price:
+              $ref: "#/components/schemas/Money"
+              description: Отсутствует, если роли нельзя видеть цены
+            driver: { $ref: "#/components/schemas/Named" }
+            status: { $ref: "#/components/schemas/OrderStatus" }
+            allowedTransitions:
+              type: array
+              items: { $ref: "#/components/schemas/OrderStatus" }
+              description: Что может сделать именно этот пользователь
+            canAssignDriver: { type: boolean }
+            createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, description: Клиент переводит ошибку по коду }
+        message: { type: string, description: Для разработчика, на английском }
+        fields:
+          type: object
+          additionalProperties: { type: string, enum: [required, too_long, invalid, taken] }

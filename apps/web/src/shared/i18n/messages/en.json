@@ -1,0 +1,156 @@
+{
+  "languages": {
+    "label": "Language",
+    "ru": "Русский",
+    "ky": "Кыргызча",
+    "en": "English"
+  },
+  "nav": {
+    "sections": "Sections",
+    "orders": "Orders",
+    "newOrder": "New order",
+    "team": "Team"
+  },
+  "orders": {
+    "title": "Orders",
+    "description": "Your company's car shipments",
+    "create": "Create order",
+    "emptyTitle": "No orders yet",
+    "emptyDescription": "Create your first car shipment order.",
+    "nothingTitle": "Nothing found",
+    "nothingDescription": "There are no orders with this status.",
+    "driverTitle": "My deliveries",
+    "driverDescription": "Orders assigned to you",
+    "driverEmptyTitle": "No deliveries yet",
+    "driverEmptyDescription": "Assigned deliveries will show up here."
+  },
+  "status": {
+    "new": "New",
+    "assigned": "Assigned",
+    "in_transit": "In transit",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled"
+  },
+  "filter": {
+    "label": "Filter by status",
+    "all": "All"
+  },
+  "fields": {
+    "order": "Order",
+    "client": "Client",
+    "vehicle": "Vehicle",
+    "vin": "VIN or chassis number",
+    "origin": "From",
+    "destination": "To",
+    "route": "Route",
+    "status": "Status",
+    "created": "Created",
+    "price": "Price",
+    "currency": "Currency",
+    "optional": "Optional",
+    "notSpecified": "Not specified",
+    "driver": "Driver",
+    "notAssigned": "Not assigned"
+  },
+  "form": {
+    "submit": "Create order",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "field": {
+      "clientName": "Enter the client",
+      "vehicle": "Enter the make and model",
+      "vin": "5 to 20 characters: Latin letters, digits and hyphen",
+      "origin": "Enter the pickup city",
+      "destination": "Enter the destination city",
+      "amount": "An amount above zero, for example 1250.50",
+      "currency": "Choose a currency"
+    },
+    "tooLong": "No more than 200 characters",
+    "placeInvalid": "Choose the city again",
+    "api": {
+      "validation": "Check the fields",
+      "not_found": "Not found, refresh the page",
+      "forbidden_transition": "This status change is not allowed",
+      "conflict": "The order was already changed, reload the page",
+      "unauthorized": "Please sign in",
+      "unavailable": "The service is unavailable. Try again.",
+      "forbidden": "You don't have permission",
+      "bad_credentials": "Wrong login or password",
+      "too_many_attempts": "Too many attempts. Wait 15 minutes.",
+      "invite_invalid": "This link is invalid or expired. Ask for a new one."
+    },
+    "name": "Enter a name",
+    "login": "Email or phone with country code, e.g. +996 555 000 001",
+    "loginTaken": "This login is already taken"
+  },
+  "actions": {
+    "assigned": "Assign",
+    "in_transit": "Dispatch",
+    "delivered": "Mark as delivered",
+    "cancelled": "Cancel order"
+  },
+  "details": {
+    "back": "All orders",
+    "title": "Order {number}",
+    "pageTitle": "Order",
+    "stages": "Shipment stages",
+    "cancelled": "This order was cancelled."
+  },
+  "combobox": {
+    "count": "Suggestions: {count}",
+    "empty": "No matches, your text will be kept"
+  },
+  "system": {
+    "loading": "Loading",
+    "errorTitle": "Could not load the data",
+    "errorDescription": "Check your connection and try again.",
+    "retry": "Try again",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The order may have been removed or the link is wrong.",
+    "toOrders": "To orders"
+  },
+  "auth": {
+    "title": "Sign in",
+    "subtitle": "For logistics company staff",
+    "login": "Phone or email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "forgot": "No password or forgot it? Ask your company owner for a new link.",
+    "inviteTitle": "Set your password",
+    "inviteSubtitle": "You will need it to sign in next time",
+    "newPassword": "New password",
+    "passwordRule": "8 to 128 characters",
+    "saveAndSignIn": "Save and sign in"
+  },
+  "roles": {
+    "owner": "Owner",
+    "logist": "Dispatcher",
+    "driver": "Driver"
+  },
+  "team": {
+    "title": "Team",
+    "inviteTitle": "Invite a team member",
+    "name": "Name",
+    "role": "Role",
+    "roleOf": "Role: {name}",
+    "invite": "Invite",
+    "link": "Sign-in link",
+    "linkHint": "Send it to the person. Valid for 3 days, works once.",
+    "saveRole": "Change role",
+    "newLink": "New link",
+    "disable": "Disable",
+    "enable": "Enable",
+    "disabled": "Disabled",
+    "pending": "No password yet",
+    "you": "You"
+  },
+  "assign": {
+    "choose": "Choose a driver",
+    "submit": "Assign",
+    "change": "Change driver",
+    "noDrivers": "No drivers yet. The owner can invite them in Team."
+  }
+}

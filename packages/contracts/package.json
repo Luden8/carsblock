@@ -1,0 +1,16 @@
+{
+  "name": "@carsblock/contracts",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript openapi.yaml -o src/schema.gen.ts",
+    "typecheck": "tsc --noEmit --strict --module esnext --moduleResolution bundler src/index.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3"
+  }
+}

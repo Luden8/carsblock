@@ -1,0 +1,18 @@
+{
+  "name": "carsblock",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @carsblock/api --filter @carsblock/web dev",
+    "storybook": "pnpm --filter @carsblock/web storybook",
+    "generate": "pnpm --filter @carsblock/contracts generate",
+    "lint": "pnpm -r run lint && pnpm --filter @carsblock/web lint:fsd",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "test:stories": "pnpm --filter @carsblock/web test:stories",
+    "build": "pnpm -r run build",
+    "e2e": "pnpm --filter @carsblock/e2e e2e",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:stories && pnpm build && pnpm e2e"
+  }
+}
