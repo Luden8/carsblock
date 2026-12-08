@@ -6,7 +6,8 @@ services:
     plan: free
     region: frankfurt
     healthCheckPath: /login
-    autoDeployTrigger: checksPass
+    # Выкладка сразу после слияния, не дожидаясь CI на main: проверки уже прошли на PR.
+    autoDeployTrigger: commit
     envVars:
       - key: DEMO
         value: "true"
